@@ -61,7 +61,7 @@ input::placeholder{color:var(--mut)}
 .stat{display:flex;flex-direction:column;line-height:1.2}
 .stat span{font-size:12px;color:var(--inkmut)}
 .stat b{font:600 17px var(--mono)}
-.meter{width:110px;height:6px;background:#ffffff26;border-radius:3px;overflow:hidden;margin-top:5px}
+.stat .line{display:flex;align-items:center;gap:10px}.meter{width:90px;margin-top:0;height:6px;background:#ffffff26;border-radius:3px;overflow:hidden;margin-top:5px}
 .meter i{display:block;height:100%;background:#e58a97;transition:width .3s}
 
 .rail{grid-area:rail;padding:16px 8px 100px 16px;position:sticky;top:var(--top-h,64px);align-self:start;max-height:calc(100vh - var(--top-h,64px));overflow-y:auto}

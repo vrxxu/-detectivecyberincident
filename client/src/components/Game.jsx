@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {buildScenario} from '../../../shared/scenario.js';
+import {DECISIONS,buildScenario} from '../../../shared/scenario.js';
 import {clk,core,damage,has} from '../../../shared/game.js';
 import {Story,Mail,Logs,Board} from './Evidence.jsx';
 import Terminal from './Terminal.jsx';
@@ -54,7 +54,7 @@ export default function Game({S,dispatch,ai,onMenu,onRestart}){
    <div className="stats">
     <div className="stat"><span>Время в деле</span><b>{clk(S.clock)}</b></div>
     <div className="stat"><span>Ключевые улики</span><b>{n} из {list.length}</b></div>
-    <div className="stat" title="Растёт от решений, которые вы принимаете на развилках"><span>Ущерб компании {d}%</span><div className="meter" role="img" aria-label={'Ущерб '+d+'%'}><i style={{width:d+'%'}}/></div></div>
+    <div className="stat" title="Стартует с 15% и растёт только от неверных решений на развилках. Верные решения его не увеличивают."><span>Ущерб компании · развилки {Object.keys(S.dec).length} из {Object.keys(DECISIONS).length}</span><div className="line"><b>{d}%</b><div className="meter" role="img" aria-label={'Ущерб '+d+'%'}><i style={{width:d+'%'}}/></div></div></div>
    </div>
   </header>
   <nav className="rail" aria-label="Инструменты">
