@@ -1,0 +1,16 @@
+{
+  "name": "cyber-quest",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Учебный симулятор расследования киберинцидентов (React + Node.js)",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node build.js",
+    "watch": "node build.js --watch",
+    "start": "node server/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": { "ws": "^8.21.0" },
+  "devDependencies": { "esbuild": "^0.28.0", "react": "^19.2.0", "react-dom": "^19.2.0" }
+}
