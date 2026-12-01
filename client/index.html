@@ -4,9 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Дежурный аналитик</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="/app.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Rubik+Mono+One&family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0b121b">
+<script>
+/* тема и лампа выставляются до отрисовки, чтобы страница не мигала */
+try{var d=document.documentElement,t=localStorage.getItem('cq-theme')||'dark';d.dataset.theme=t;if(localStorage.getItem('cq-lamp')!=='0')d.classList.add('lamp-on')}catch(e){document.documentElement.dataset.theme='dark'}
+</script>
+<link rel="stylesheet" href="/app.css">
 </head>
 <body>
 <div id="root"></div>

@@ -31,7 +31,7 @@ export default function Browser({C,dispatch,ui,setUi}){
  const [addr,setAddr]=useState(ui.url);
  useEffect(()=>setAddr(ui.url),[ui.url]);
  const go=url=>{setUi({url});dispatch({type:'visit',url})};
- return <div className="card">
+ return <div className="card win">
   <form className="url" onSubmit={e=>{e.preventDefault();go(addr.trim().replace(/^https?:\/\//,'')||'search.example')}}><button type="button" onClick={()=>go('search.example')}>Домой</button><input value={addr} onChange={e=>setAddr(e.target.value)} aria-label="Адрес"/><button>Перейти</button></form>
   <Page C={C} url={ui.url} go={go}/>
  </div>;

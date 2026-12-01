@@ -4,6 +4,7 @@ import {save} from './api.js';
 import Menu from './components/Menu.jsx';
 import Game from './components/Game.jsx';
 import Rvb from './components/Rvb.jsx';
+import Lamp from './components/Lamp.jsx';
 
 export default function App(){
  const [S,dispatch]=useReducer(reducer,null);
@@ -14,9 +15,9 @@ export default function App(){
  useEffect(()=>{if(S)save.set(S)},[S]);
  const open=action=>{dispatch(action);setGame(g=>g+1);setScreen('game');window.scrollTo(0,0)};
  const toMenu=()=>{dispatch({type:'quit'});setScreen('menu')};
- return <main>
-  {screen==='rvb'?<div className="menu"><Rvb onExit={()=>setScreen('menu')}/></div>
+ return <><Lamp/><main>
+  {screen==='rvb'?<div className="menu rvb-page" data-screen="rvb"><Rvb onExit={()=>setScreen('menu')}/></div>
   :screen==='game'&&S?<Game key={game} S={S} dispatch={dispatch} ai={ai} onMenu={toMenu} onRestart={()=>open({type:'start',p:S.p})}/>
   :<Menu ai={ai} onStart={p=>open({type:'start',p})} onResume={state=>open({type:'load',state})} onRvb={()=>setScreen('rvb')}/>}
- </main>;
+ </main></>;
 }

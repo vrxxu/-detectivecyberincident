@@ -5,8 +5,8 @@ import {clk,core,fields,has,isReal,reportText} from '../../../shared/game.js';
 export function Verdict({C,S,dispatch}){
  const [confirm,setConfirm]=useState(false);
  const n=core(C).filter(k=>has(S,k)).length,v=S.verdict;
- return <form className="card" onSubmit={e=>e.preventDefault()}>
-  <h2>Вердикт</h2><p className="mut">Собрано ключевых улик: {n} из {core(C).length}. Ответьте на вопросы и выберите техники — после отправки дело закрывается, изменить ответы будет нельзя.</p>
+ return <form className="card proto" onSubmit={e=>e.preventDefault()}>
+  <h2>Протокол расследования</h2><p className="mut">Собрано ключевых улик: {n} из {core(C).length}. Ответьте на вопросы и выберите техники — после отправки дело закрывается, изменить ответы будет нельзя.</p>
   <h3 className="sec">1. Ответы по делу</h3>
   <div className="grid">{fields(C).map(f=><label className="field" key={f.id}>{f.label}
    {f.opts?<select data-v={f.id} value={v[f.id]||''} onChange={e=>dispatch({type:'answer',id:f.id,value:e.target.value})}><option value="">— выберите —</option>{f.opts.map(([k,t])=><option key={k} value={k}>{t}</option>)}</select>
@@ -25,7 +25,7 @@ export function Report({C,S,onMenu,onRestart}){
  const copy=()=>{const fail=()=>{setRaw(true);setNote('Скопируйте текст из поля вручную.')};navigator.clipboard?navigator.clipboard.writeText(text).then(()=>setNote('Отчёт скопирован.'),fail):fail()};
  const download=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/markdown'}));a.download='incident-report.md';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
  return <>
-  <div className="card pop"><div className="row" style={{gap:20}}><div className="score">{r.score}</div><div style={{minWidth:0,flex:'1 1 220px'}}><h2>{r.ending[0]}</h2><p>{r.ending[1]}</p></div></div>
+  <div className="card pop"><div className="row" style={{gap:20}}><div className="score">{r.score}</div><div style={{minWidth:0,flex:'1 1 220px'}}><span className="tag">Дело закрыто</span><h2 style={{marginTop:8}}>{r.ending[0]}</h2><p>{r.ending[1]}</p></div></div>
    <p className="mono">{Object.entries(r.parts).map(([k,v])=>`${NAMES[k]}: ${v}`).join(' · ')} · Ущерб: {r.damage}% · Время: {clk(S.clock)}</p>
    <div className="row"><button className="pri" onClick={copy}>Копировать отчёт</button><button onClick={download}>Скачать .md</button><button onClick={onRestart}>Пройти заново</button><button onClick={onMenu}>Другие дела</button><span role="status">{note}</span></div>
    {raw&&<textarea readOnly value={text} rows="8" style={{width:'100%',marginTop:10}} onFocus={e=>e.target.select()}/>}</div>

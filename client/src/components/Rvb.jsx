@@ -27,7 +27,7 @@ export default function Rvb({onExit}){
  }
  const leave=()=>{close();setG(null);setMsg('');reset()};
 
- const head=<div className="row" style={{marginBottom:16}}><button className="sm" onClick={()=>{close();onExit()}}>← Меню</button><h1 style={{margin:0,fontSize:28}}>Red Team против Blue Team</h1></div>;
+ const head=<header className="top rvb-top"><button className="sm" onClick={()=>{close();onExit()}}>← Меню</button><h1><span className="caseno">КОМАНДНАЯ ОПЕРАЦИЯ</span>Red Team против Blue Team<small>Тактическое противостояние · атака и защита</small></h1></header>;
  if(!G)return <>{head}<p className="mut" style={{marginBottom:18}}>Red выбирает технику атаки, Blue — меру защиты. Ходы скрыты до конца раунда. Угадала защита — очки техники получает Blue, иначе Red. Один раз за партию: Red может удвоить ставку, Blue — прикрыть две техники сразу.</p>
   <div className="grid">
    <div className="card case"><h3>Против компьютера</h3><p className="mut">Выберите сторону.</p><div className="row"><button className="pri" data-bot="blue" onClick={()=>setG(fresh('bot','blue'))}>Я за Blue</button><button className="pri" data-bot="red" onClick={()=>setG(fresh('bot','red'))}>Я за Red</button></div></div>
