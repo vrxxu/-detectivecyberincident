@@ -44,7 +44,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 html.lamp-on button,html.lamp-on summary,html.lamp-on select,html.lamp-on a,html.lamp-on label.chk,html.lamp-on [role="button"]{cursor:var(--lampa),pointer}
 html.lamp-on input:not([type="checkbox"]),html.lamp-on textarea{cursor:text}
 html:not(.lamp-on){cursor:auto}
-.wall{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.wall{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 /* UV-код остаётся фоновым слоем и никогда не перекрывает текст или элементы управления. */
 .menu,.app{position:relative;z-index:2}
 /* скрытая надпись в карточке: стоит в потоке, поэтому ничего не перекрывает */

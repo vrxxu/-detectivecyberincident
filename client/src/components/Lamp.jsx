@@ -29,37 +29,13 @@ export default function Lamp(){
   function draw(){
    ctx.clearRect(0,0,c.width,c.height);
    if(!st.text||st.a<.01)return;
-   const d=st.dpr,k=st.page==='menu'||st.page==='rvb'?1:.55; // в игровых вкладках свет мягче, чтобы читались таблицы
+   const d=st.dpr,k=st.page==='menu'||st.page==='rvb'?1:.5; // в игровых вкладках свет мягче, чтобы читались таблицы
    if(st.coarse){ctx.globalAlpha=.1*st.a;ctx.drawImage(st.text,0,0);ctx.globalAlpha=1;return}
    if(st.x<-R)return;
    const x=st.x*d,y=st.y*d,r=R*d,x0=Math.max(0,x-r),y0=Math.max(0,y-r),w=Math.min(c.width,x+r)-x0,h=Math.min(c.height,y+r)-y0;
    if(w<=0||h<=0)return;
    ctx.save();ctx.globalAlpha=st.a*k;ctx.drawImage(st.text,x0,y0,w,h,x0,y0,w,h);
-   // Защищённые зоны интерфейса: заголовок, навигация, карточки и панели.
-   // Координаты берутся из DOM, поэтому маска подстраивается под размер экрана.
-   ctx.globalAlpha=1;ctx.globalCompositeOperation='destination-out';
-   // Защищаем только реальные области текста и интерактивные элементы.
-   // Не маскируем целые карточки, сетки и абзацы по их полной ширине.
-   const pad=2*d;
-   const fillRect=(r,p=pad)=>{
-    if(r&&r.width>0&&r.height>0)ctx.fillRect(r.left*d-p,r.top*d-p,r.width*d+2*p,r.height*d+2*p);
-   };
-   document.querySelectorAll('.top,.rail,.dock,.onair,main button,main a,main input,main textarea,main select,main label,[role="button"],.menu button,.menu a').forEach(el=>{
-    fillRect(el.getBoundingClientRect(),2*d);
-   });
-   const textNodes=document.querySelectorAll([
-    'main h1','main h2','main h3','main h4','main p','main li','main th','main td',
-    'main .tag','main .hint','main .mut','main .stat','main .eyebrow','main .toast',
-    '.menu h1','.menu h2','.menu h3','.menu h4','.menu p','.menu .lead',
-    '.rvb-page .caseno','.rvb-page h1','.rvb-page h2','.rvb-page h3',
-    '.rvb-page p','.rvb-page li','.rvb-page th','.rvb-page td',
-    '.rvb-page .hint','.rvb-page .tag'
-   ].join(','));
-   textNodes.forEach(el=>{
-    const range=document.createRange();
-    range.selectNodeContents(el);
-    Array.from(range.getClientRects()).forEach(r=>fillRect(r,1.5*d));
-   });
+   ctx.globalAlpha=1;
    ctx.globalCompositeOperation='destination-in';
    const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.5,'rgba(0,0,0,.92)');g.addColorStop(.8,'rgba(0,0,0,.4)');g.addColorStop(1,'rgba(0,0,0,0)');
    ctx.fillStyle=g;ctx.fillRect(x0,y0,w,h);ctx.restore();

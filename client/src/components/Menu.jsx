@@ -23,7 +23,6 @@ export default function Menu({ai,onStart,onResume,onRvb}){
  const resume=saved?.p&&!saved.result;
  return <div className="menu" data-screen="menu">
   <header className="hero">
-   <p className="onair"><i aria-hidden="true"/>ночная смена · центр мониторинга</p>
    <h1 className="wm">
     <span className="sr">Дежурный аналитик</span>
     <svg viewBox="0 0 1000 292" aria-hidden="true" focusable="false">
