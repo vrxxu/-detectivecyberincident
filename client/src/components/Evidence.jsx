@@ -8,7 +8,7 @@ export function Story({C,S,go}){
  return <>
   <div className="grid"><div className="card file"><h2>{C.p.title}</h2><p>{C.p.brief}</p><p className="mut">Ущерб компании стартует с 15% и растёт только от неверных решений на трёх развилках в ходе дела. Верный выбор его не увеличивает. Улики и точные ответы дают баллы.</p><p className="mut">Организация: {C.p.company}. Домен: <span className="mono">{C.p.domain}</span>. Ответственный за {C.ws}: {C.p.victim}, {C.p.role}.</p><button className="pri" onClick={()=>go('logs')}>Начать с журналов</button></div>
   <div className="card"><h3>Что нужно доказать: найдено {list.filter(k=>has(S,k)).length} из {list.length}</h3><p className="hint">Каждая цель закрывается уликой из журналов, терминала или браузера.</p>{list.map(k=><div className={'goal'+(has(S,k)?' done':'')} key={k}>{has(S,k)?<i className="good" aria-label="найдено">✓</i>:<i className="mut" aria-label="не найдено">○</i>}<span className={has(S,k)?'':'mut'}>{C.ev[k].title}</span></div>)}</div></div>
-  <div className="card notebook"><h3>Хроника расследования</h3>{log.length?<table><tbody>{log.map(([t,x],i)=><tr key={i}><td className="mono">{clk(t)}</td><td>{x}</td></tr>).reverse()}</tbody></table>:<p className="mut" style={{margin:0}}>Пока пусто. Здесь появятся улики и последствия ваших решений.</p>}</div>
+  <div className="card timeline"><h3>Хроника расследования</h3>{log.length?<table><tbody>{log.map(([t,x],i)=><tr key={i}><td className="mono">{clk(t)}</td><td>{x}</td></tr>).reverse()}</tbody></table>:<p className="mut" style={{margin:0}}>Пока пусто. Здесь появятся улики и последствия ваших решений.</p>}</div>
  </>;
 }
 
@@ -27,7 +27,8 @@ export function Logs({C,S,dispatch,ui,setUi}){
  const rows=s.rows.filter(r=>(!r.cond||r.cond(S))&&(r.t+' '+r.host+' '+r.msg).toLowerCase().includes(q));
  return <>
   <p className="hint" style={{margin:'0 0 10px'}}>Читайте строки журнала и ищите действия атакующего. Нашли подозрительную — нажмите «В улики». Ошибочная отметка стоит 3 балла.</p>
-  <div className="srcs">{C.sources.map(x=>open.includes(x)?<button key={x.id} data-src={x.id} className="sm" aria-pressed={x===s} onClick={()=>setUi({src:x.id,log:''})}>{x.name}</button>:<span key={x.id} className="lock">Закрыто: {x.name}. Нужна улика «{C.ev[x.need].title}»</span>)}</div>
+  <div className="srcs">{C.sources.map(x=>open.includes(x)?<button key={x.id} data-src={x.id} className="sm" aria-pressed={x===s} onClick={()=>setUi({src:x.id,log:''})}>{x.name}</button>:<span key={x.id} className="lock" title={'Откроется после улики «'+C.ev[x.need].title+'»'}><i aria-hidden="true">🔒</i> {x.name}</span>)}</div>
+  {C.sources.some(x=>!open.includes(x))&&<p className="hint">Закрытые источники откроются, когда вы найдёте улики: {C.sources.filter(x=>!open.includes(x)).map(x=>'«'+C.ev[x.need].title+'»').join(', ')}.</p>}
   <input value={ui.log} onChange={e=>setUi({log:e.target.value})} placeholder="Фильтр: адрес, пользователь, процесс…" aria-label="Фильтр журнала" style={{width:'100%',marginBottom:10}}/>
   <div className="card scroll logbox"><table className="logs"><tbody>
    <tr><th>Время</th><th>Узел</th><th>Событие</th><th className="act"><span className="sr">Действие</span></th></tr>
