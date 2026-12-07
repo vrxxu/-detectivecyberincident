@@ -29,7 +29,7 @@ export default function Lamp(){
   function draw(){
    ctx.clearRect(0,0,c.width,c.height);
    if(!st.text||st.a<.01)return;
-   const d=st.dpr,k=st.page==='menu'||st.page==='rvb'?1:.5; // в игровых вкладках свет мягче, чтобы читались таблицы
+   const d=st.dpr,k=st.page==='menu'||st.page==='rvb'||st.page==='map'?1:.5; // в игровых вкладках свет мягче, чтобы читались таблицы
    if(st.coarse){ctx.globalAlpha=.1*st.a;ctx.drawImage(st.text,0,0);ctx.globalAlpha=1;return}
    if(st.x<-R)return;
    const x=st.x*d,y=st.y*d,r=R*d,x0=Math.max(0,x-r),y0=Math.max(0,y-r),w=Math.min(c.width,x+r)-x0,h=Math.min(c.height,y+r)-y0;

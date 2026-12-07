@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {DECISIONS,buildScenario} from '../../../shared/scenario.js';
 import {clk,core,damage,has} from '../../../shared/game.js';
 import caseNo from '../caseNo.js';
@@ -55,7 +55,7 @@ export function Notebook({C,S,onClose}){
  </aside>;
 }
 
-export default function Game({S,dispatch,ai,onMenu,onRestart}){
+export default function Game({S,dispatch,ai,back='Меню',onMenu,onRestart,onMap}){
  const C=useMemo(()=>buildScenario(S.p),[S.p]);
  const [tab,setTab]=useState('story');
  // состояние вкладок живёт здесь, чтобы переживать переключения
@@ -77,7 +77,7 @@ export default function Game({S,dispatch,ai,onMenu,onRestart}){
  let last='';
  return <div className="app" ref={appRef} data-screen={current}>
   <header className="top" ref={topRef}>
-   <button className="sm" onClick={onMenu} title="Прогресс дела сохранится, продолжить можно из меню">← Меню</button>
+   <button className="sm" onClick={onMenu} title="Прогресс дела сохранится, продолжить можно позже">← {back}</button>
    <h1><span className="caseno">Дело № {caseNo(S.p.key)}</span>{C.p.title}<small>{C.p.company}</small></h1>
    <div className="stats">
     <div className="stat"><span>Время в деле</span><b>{clk(S.clock)}</b></div>
@@ -88,7 +88,7 @@ export default function Game({S,dispatch,ai,onMenu,onRestart}){
   </header>
   <nav className="rail" aria-label="Инструменты">
    {tabs.map(([k,t,h,,g,ic])=>{const head=g!==last?<div className="grp" key={'g'+g}>{g}</div>:null;last=g;
-    return [head,<button key={k} data-tab={k} aria-current={current===k} onClick={()=>go(k)}><Icon n={ic}/><b>{t}{count[k]?<span className="cnt">{count[k]}</span>:null}</b><small>{h}</small></button>]})}
+    return <React.Fragment key={k}>{head}{k==='story'&&<button className="map-nav" type="button" data-map-nav onClick={onMap}><Icon n="map"/><b>Карта района <span className="map-arrow" aria-hidden="true">↗</span></b><small>Осмотреть места и связи по делу</small></button>}<button data-tab={k} aria-current={current===k} onClick={()=>go(k)}><Icon n={ic}/><b>{t}{count[k]?<span className="cnt">{count[k]}</span>:null}</b><small>{h}</small></button></React.Fragment>})}
   </nav>
   <main className="main">
    {step&&<div className="next"><p><b>Что делать дальше</b>{step.text}</p><button className="pri sm" style={{visibility:current===step.to?'hidden':'visible'}} tabIndex={current===step.to?-1:0} onClick={()=>go(step.to)}>{step.cta}</button></div>}

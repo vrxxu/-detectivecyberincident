@@ -4,11 +4,12 @@ import {post,save} from '../api.js';
 import caseNo from '../caseNo.js';
 import Icon from './Icon.jsx';
 import Strings from './Strings.jsx';
+import MapScreen from './Map.jsx';
 
 const LEVEL_STAMP={'Новичок':'допуск 1','Аналитик':'допуск 2','Эксперт':'допуск 3'};
 const TILT=[-1.5,1.1,-0.7];
 
-export default function Menu({ai,onStart,onResume,onRvb}){
+export default function Menu({ai,prog,onKm,onStart,onResume,onRvb,onMap}){
  const [theme,setTheme]=useState(''),[busy,setBusy]=useState(false),[msg,setMsg]=useState('');
  const [saved]=useState(()=>save.get());
  // ответ ИИ, пришедший после ухода из меню, игнорируется
@@ -32,7 +33,8 @@ export default function Menu({ai,onStart,onResume,onRvb}){
    </h1>
    <p className="lead">Ночью сработала тревога. Прочтите журналы, разберите следы в терминале, докажите каждую ступень атаки уликой и вынесите вердикт. Все компании, домены и адреса вымышлены.</p>
    <div className="row">
-    <button className="pri big" data-start onClick={()=>onStart({...CASES[0]})}>Начать с первого дела</button>
+    <button className="pri big" data-map onClick={onMap}>Карта района</button>
+    <button className="big" data-start onClick={()=>onStart({...CASES[0]})}>Начать с первого дела</button>
     {resume&&<button className="big" onClick={()=>onResume(saved)}>Продолжить «{saved.p.title}»</button>}
     <a className="skip" href="#cases">Выбрать дело ↓</a>
    </div>
@@ -44,16 +46,9 @@ export default function Menu({ai,onStart,onResume,onRvb}){
    <li><b>Выносите вердикт</b><span>Ответьте на вопросы по делу и назовите техники MITRE&nbsp;ATT&amp;CK.</span></li>
   </ol>
   <h2 id="cases" className="sect"><span className="eyebrow">в работе</span>Дела</h2>
-  <Strings className="cork">
-   {CASES.map((c,i)=><article className="note case" key={c.key} style={{'--r':TILT[i%3]+'deg'}}>
-    <i className="pin" data-pin aria-hidden="true" style={{left:[46,58,40][i%3]+'%'}}/>
-    <span className="stamp" aria-label={'Уровень: '+c.level}>{c.level}<small>{LEVEL_STAMP[c.level]||''}</small></span>
-    <span className="co mono">дело № {caseNo(c.key)} · {c.company}</span>
-    <h3>{c.title}</h3>
-    <p>{c.brief}</p>
-    <button className="pri" data-case={c.key} onClick={()=>onStart({...c})}>Открыть дело</button>
-   </article>)}
-  </Strings>
+  <p className="case-map-intro">Все расследования находятся на одной карте. Выберите отмеченный населённый пункт, изучите обстановку и отправляйтесь на место — новые дела будут открываться по мере продвижения по общей цепочке.</p>
+  <MapScreen embedded prog={prog||{done:{},km:0}} saved={saved} onStart={p=>onStart({...p})} onResume={onResume} onMenu={()=>{}} onKm={onKm||(()=>{})}/>
+  <div className="case-map-foot"><span className="mono">FORENSIX / CASE MAP</span><span>Выбирайте точку на карте, чтобы начать расследование</span></div>
   <h2 className="sect"><span className="eyebrow">вне очереди</span>Другие режимы</h2>
   <Strings className="cork two">
    <article className="note case" style={{'--r':'0.9deg'}}>
