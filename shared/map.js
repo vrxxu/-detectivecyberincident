@@ -24,7 +24,7 @@ export const LEVEL_NEED={'Новичок':0,'Аналитик':1,'Эксперт
 
 // население по справочнику, округлённо; kind — что за объект на месте дела
 export const SETTLEMENTS=[
- {id:'sur',name:'Сургут',type:'город · база',x:63,y:35,hub:true},
+ {id:'sur',name:'Администрация',type:'город · база',x:63,y:35,hub:true},
  {id:'sol',name:'Солнечный',type:'посёлок',pop:10100,x:75,y:24,mission:'night',kind:'office',obj:'офис с бухгалтерией'},
  {id:'bar',name:'Барсово',type:'пгт',pop:5950,x:53,y:21,mission:'barsovo',kind:'boiler',obj:'котельная и диспетчерская теплосети'},
  {id:'bya',name:'Белый Яр',type:'пгт',pop:17900,x:72,y:50,mission:'byaryar',kind:'water',obj:'водоканал'},
@@ -44,7 +44,7 @@ export const SETTLEMENTS=[
 // дорога: откуда, куда, промежуточные точки
 export const ROADS=[
  ['sur','bar',[[59,29]]],['sur','sol',[[69,30]]],['sur','bya',[[66,43]],'bridge'],['sur','fed',[[58,41],[54,45]],'bridge'],
- ['fed','lya',[[42,43],[36,38]]],['lya','niz',[[25,27],[17,23]]],['bar','syt',[[47,16]]],['syt','lym',[[47,8],[54,6]]],
+ ['fed','lya',[[42,43],[36,38]]],['lya','niz',[[25,27],[17,23]]],['bar','syt',[[47,16]],'bridge'],['syt','lym',[[47,8],[54,6]]],
  ['sol','ult',[[80,17]]],['sur','rus',[[76,32],[83,31]]],['rus','say',[[87,37]]],['say','bya',[[78,46]]],
  ['bya','ugu',[[82,56]]],['bya','lok',[[66,56]]],['lok','kay',[[51,60]]],['fed','kay',[[46,55]]],['rus','tun',[[93,40]]]];
 
@@ -85,3 +85,44 @@ export const MAP_STORY={
  sortym:{chapter:'Глава 7 · Промышленный контур',arc:'Нить Севера',story:'Аномалии добрались до нефтесервисной компании. Теперь под угрозой уже не только данные, но и рабочие процессы.'},
  ugut:{chapter:'Глава 8 · Последний узел',arc:'Нить Севера',story:'Финальный след ведёт к оператору связи. Соберите доказательства, установите общий источник атак и закройте кампанию.'}
 };
+
+
+// ===== свободная езда на WASD =====
+// изометрия: размер клетки на экране, общий для отрисовки и движения
+export const ISO_W=7.2,ISO_H=3.7;
+export const CAR_PX=150;      // скорость на дороге, единиц экрана в секунду
+export const OFFROAD=.6;      // во сколько раз медленнее по бездорожью
+export const NEAR_R=4.2;      // на таком расстоянии от центра машина «въехала» в посёлок
+
+export function distSeg(px,py,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy||1;let t=((px-a[0])*dx+(py-a[1])*dy)/l;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(a[0]+t*dx),py-(a[1]+t*dy))}
+export const inLand=(x,y)=>{let c=false;for(let i=0,j=LAND.length-1;i<LAND.length;j=i++){const[a,b]=LAND[i],[e,f]=LAND[j];if((b>y)!==(f>y)&&x<(e-a)*(y-b)/(f-b)+a)c=!c}return c};
+const segsOf=pts=>pts.slice(1).map((p,i)=>[pts[i],p]);
+export const ROAD_SEGS=ROADS.flatMap(([a,b,w])=>segsOf([at(a),...w,at(b)]));
+export const RIVER_SEGS=segsOf(RIVER);
+const nearest=(x,y,segs)=>{let m=Infinity;for(const s of segs){const d=distSeg(x,y,s[0],s[1]);if(d<m)m=d}return m};
+export const onRoad=(x,y)=>nearest(x,y,ROAD_SEGS)<2.4;
+// река непроходима, кроме мест, где через неё проложена дорога
+export const inWater=(x,y)=>nearest(x,y,RIVER_SEGS)<2&&!onRoad(x,y);
+export const canDrive=(x,y)=>inLand(x,y)&&!inWater(x,y);
+
+// Один шаг машины. dir — направление на экране ([0,-1] — вверх, как W), dt — секунды.
+// Возвращает новую точку, пройденный путь d (в клетках карты) и сдвиг dx,dy для поворота машины.
+export function driveStep(pos,dir,dt){
+ let[sx,sy]=dir;const n=Math.hypot(sx,sy);
+ if(!n||dt<=0)return{x:pos.x,y:pos.y,d:0,dx:0,dy:0};
+ sx/=n;sy/=n;
+ const k=(onRoad(pos.x,pos.y)?1:OFFROAD)*CAR_PX*dt;
+ const dx=(sx/ISO_W+sy/ISO_H)/2*k,dy=(sy/ISO_H-sx/ISO_W)/2*k;
+ for(const[mx,my]of[[dx,dy],[dx,0],[0,dy]]){ // упёрлись в берег или край суши: скользим вдоль препятствия
+  if(!mx&&!my)continue;
+  const x=pos.x+mx,y=pos.y+my;
+  if(canDrive(x,y))return{x,y,d:Math.hypot(mx,my),dx:mx,dy:my};
+ }
+ return{x:pos.x,y:pos.y,d:0,dx:0,dy:0};
+}
+// ближайший посёлок и посёлок, в который машина въехала (или null)
+export function locate(x,y){
+ let best=SETTLEMENTS[0],bd=Infinity;
+ for(const s of SETTLEMENTS){const d=Math.hypot(s.x-x,s.y-y);if(d<bd){bd=d;best=s}}
+ return{nearest:best.id,near:bd<NEAR_R?best.id:null};
+}

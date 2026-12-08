@@ -31,6 +31,6 @@ export default function App(){
   {screen==='rvb'?<div className="menu rvb-page" data-screen="rvb"><Rvb onExit={()=>setScreen('menu')}/></div>
   :screen==='map'?<MapScreen prog={prog} saved={save.get()} onStart={p=>open({type:'start',p},'map')} onResume={state=>open({type:'load',state},'map')} onMenu={()=>setScreen(mapReturn)} onKm={km=>setProg(p=>({...p,km:p.km+km}))}/>
   :screen==='game'&&S?<Game key={game} S={S} dispatch={dispatch} ai={ai} back={origin==='map'?'К карте':'Меню'} onMenu={toMenu} onMap={()=>{setMapReturn('game');setScreen('map')}} onRestart={()=>open({type:'start',p:S.p},origin)}/>
-  :<Menu ai={ai} prog={prog} onKm={km=>setProg(p=>({...p,km:p.km+km}))} onStart={p=>open({type:'start',p})} onResume={state=>open({type:'load',state})} onRvb={()=>setScreen('rvb')} onMap={()=>{setMapReturn('menu');setScreen('map')}}/>}
+  :<Menu ai={ai} onStart={p=>open({type:'start',p})} onResume={state=>open({type:'load',state})} onRvb={()=>setScreen('rvb')} onMap={()=>{setMapReturn('menu');setScreen('map')}}/>}
  </main></>;
 }

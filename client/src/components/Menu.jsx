@@ -1,15 +1,38 @@
 import {useEffect,useRef,useState} from 'react';
-import {CASES,randomParams} from '../../../shared/scenario.js';
+import {randomParams} from '../../../shared/scenario.js';
 import {post,save} from '../api.js';
-import caseNo from '../caseNo.js';
 import Icon from './Icon.jsx';
 import Strings from './Strings.jsx';
-import MapScreen from './Map.jsx';
 
-const LEVEL_STAMP={'Новичок':'допуск 1','Аналитик':'допуск 2','Эксперт':'допуск 3'};
-const TILT=[-1.5,1.1,-0.7];
 
-export default function Menu({ai,prog,onKm,onStart,onResume,onRvb,onMap}){
+// Надпись растягивается по textLength, и у букв остаются поля слева и справа, из-за чего
+// она «съезжала» относительно текста ниже. Меряем реальные границы букв на canvas и сдвигаем
+// строки так, чтобы первая буква начиналась ровно на левом краю колонки. Работает с любым шрифтом.
+const WM=[['ДЕЖУРНЫЙ','l1',128],['АНАЛИТИК','l2',278]];
+function useWordmark(ref){
+ const [fit,setFit]=useState(null);
+ useEffect(()=>{
+  const measure=()=>{
+   const t=ref.current?.querySelector('text');if(!t)return;
+   const cs=getComputedStyle(t),ctx=document.createElement('canvas').getContext('2d');
+   ctx.font=`${cs.fontWeight} 150px ${cs.fontFamily}`;
+   const out={};
+   for(const [word,cls] of WM){
+    const m=ctx.measureText(word),l=-m.actualBoundingBoxLeft,ink=m.actualBoundingBoxRight-l;
+    if(!(ink>0))return;
+    out[cls]={x:-l*1000/ink,len:m.width*1000/ink};
+   }
+   setFit(out);
+  };
+  measure();
+  document.fonts?.ready.then(measure);document.fonts?.addEventListener?.('loadingdone',measure);
+  return()=>document.fonts?.removeEventListener?.('loadingdone',measure);
+ },[ref]);
+ return fit;
+}
+
+export default function Menu({ai,onStart,onResume,onRvb,onMap}){
+ const wmRef=useRef(null),fit=useWordmark(wmRef);
  const [theme,setTheme]=useState(''),[busy,setBusy]=useState(false),[msg,setMsg]=useState('');
  const [saved]=useState(()=>save.get());
  // ответ ИИ, пришедший после ухода из меню, игнорируется
@@ -26,18 +49,16 @@ export default function Menu({ai,prog,onKm,onStart,onResume,onRvb,onMap}){
   <header className="hero">
    <h1 className="wm">
     <span className="sr">Дежурный аналитик</span>
-    <svg viewBox="0 0 1000 292" aria-hidden="true" focusable="false">
-     <text className="l1" x="0" y="128" fontSize="150" textLength="1000" lengthAdjust="spacingAndGlyphs">ДЕЖУРНЫЙ</text>
-     <text className="l2" x="0" y="278" fontSize="150" textLength="1000" lengthAdjust="spacingAndGlyphs">АНАЛИТИК</text>
+    <svg ref={wmRef} viewBox="0 0 1000 292" preserveAspectRatio="xMinYMid meet" aria-hidden="true" focusable="false">
+     {WM.map(([word,cls,y])=><text key={cls} className={cls} x={fit?.[cls].x??0} y={y} fontSize="150" textLength={fit?.[cls].len??1000} lengthAdjust="spacingAndGlyphs">{word}</text>)}
     </svg>
    </h1>
    <p className="lead">Ночью сработала тревога. Прочтите журналы, разберите следы в терминале, докажите каждую ступень атаки уликой и вынесите вердикт. Все компании, домены и адреса вымышлены.</p>
    <div className="row">
-    <button className="pri big" data-map onClick={onMap}>Карта района</button>
-    <button className="big" data-start onClick={()=>onStart({...CASES[0]})}>Начать с первого дела</button>
+    <button className="pri big start" data-start onClick={onMap}>Начать</button>
     {resume&&<button className="big" onClick={()=>onResume(saved)}>Продолжить «{saved.p.title}»</button>}
-    <a className="skip" href="#cases">Выбрать дело ↓</a>
    </div>
+   <p className="startnote">Откроется карта района. Ведите машину клавишами <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> и заезжайте в посёлки с красными отметками: там ждёт расследование.</p>
   </header>
   <p className="uvhint"><Icon n="lamp"/>Включите УФ-лампу и проведите курсором по экрану: проявятся скрытые технические журналы. Выключить её можно кнопкой слева внизу.</p>
   <ol className="steps" aria-label="Как проходит дело">
@@ -45,10 +66,6 @@ export default function Menu({ai,prog,onKm,onStart,onResume,onRvb,onMap}){
    <li><b>Собирайте улики</b><span>Отмечайте строки, которые доказывают действия атакующего. Каждая лишняя отметка стоит 3 балла.</span></li>
    <li><b>Выносите вердикт</b><span>Ответьте на вопросы по делу и назовите техники MITRE&nbsp;ATT&amp;CK.</span></li>
   </ol>
-  <h2 id="cases" className="sect"><span className="eyebrow">в работе</span>Дела</h2>
-  <p className="case-map-intro">Все расследования находятся на одной карте. Выберите отмеченный населённый пункт, изучите обстановку и отправляйтесь на место — новые дела будут открываться по мере продвижения по общей цепочке.</p>
-  <MapScreen embedded prog={prog||{done:{},km:0}} saved={saved} onStart={p=>onStart({...p})} onResume={onResume} onMenu={()=>{}} onKm={onKm||(()=>{})}/>
-  <div className="case-map-foot"><span className="mono">FORENSIX / CASE MAP</span><span>Выбирайте точку на карте, чтобы начать расследование</span></div>
   <h2 className="sect"><span className="eyebrow">вне очереди</span>Другие режимы</h2>
   <Strings className="cork two">
    <article className="note case" style={{'--r':'0.9deg'}}>
