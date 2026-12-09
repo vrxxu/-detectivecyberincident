@@ -1194,6 +1194,21 @@ kbd{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:
   border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
   position: relative;
 }
+.hero::before {
+  content: "FIELD OPERATIONS / NORTHERN DISTRICT";
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  margin: 0 0 22px;
+  padding: 7px 10px;
+  border: 1px solid color-mix(in srgb, var(--ok) 38%, var(--line));
+  border-radius: 999px;
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 7%, transparent);
+  font: 600 10px var(--mono);
+  letter-spacing: .12em;
+}
 .hero::after { display: none; }
 .wm { width: min(100%, 880px); margin: 0 0 22px; }
 .wm svg { max-height: 210px; }
@@ -1411,3 +1426,950 @@ kbd{display:inline-grid;place-items:center;min-width:1.7em;height:1.7em;padding:
 @media (prefers-reduced-motion: reduce) {
   .maphead, .mcard, .hero .start { animation: none !important; transition: none !important; }
 }
+
+/* ===== FORENSIX · интерактивная 3D-карта на Three.js ===== */
+.mapwrap{overflow:hidden;position:relative;background:#718879;}
+.map3d-host{position:relative;flex:1 1 auto;min-height:360px;width:100%;overflow:hidden;isolation:isolate;background:linear-gradient(145deg,#9caea8,#718879);}
+.map3d-canvas{display:block;width:100%;height:100%;outline:none;touch-action:pan-y;cursor:grab;}
+.map3d-canvas:active{cursor:grabbing;}
+.map3d-vignette{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(8,19,23,.34),transparent 25%,transparent 72%,rgba(8,19,23,.22));}
+.map3d-caption{position:absolute;z-index:2;top:15px;left:16px;display:flex;align-items:center;gap:8px;color:#f0f3e9;font:700 10px/1.3 var(--mono);letter-spacing:.13em;text-shadow:0 2px 8px #000b;pointer-events:none;}
+.map3d-caption small{margin-left:7px;padding-left:9px;border-left:1px solid #ffffff55;color:#d4dfd7;font-size:9px;font-weight:500;letter-spacing:.08em;}
+.map3d-caption .live-dot{width:7px;height:7px;border-radius:50%;background:#e2b65c;box-shadow:0 0 0 4px #e2b65c33;}
+.map3d-camera-hint{position:absolute;z-index:2;right:14px;bottom:12px;padding:7px 10px;border:1px solid #ffffff36;border-radius:6px;background:#102027a8;color:#edf2e9;font:10px var(--mono);backdrop-filter:blur(8px);pointer-events:none;}
+.map3d-error{display:grid;place-items:center;min-height:360px;padding:28px;color:#f3f5ef;text-align:center;font:14px/1.6 var(--mono);}
+.mapwrap .legend{position:relative;z-index:3;}
+.mapstage .maphud{z-index:4;}
+.map3d-host canvas{max-width:100%;}
+@media (max-width:650px){.map3d-host{min-height:330px}.map3d-camera-hint{max-width:58%;font-size:9px}.map3d-caption{top:11px;left:11px;font-size:9px}.map3d-caption small{display:none}}
+.map3d-canvas{position:absolute;inset:0;touch-action:none;}
+
+
+/* FORENSIX driving mode — make the world the game, not a small map widget. */
+.mapscreen{max-width:none;width:100%;padding:14px clamp(12px,2vw,30px) 48px;}
+.maphead{margin-bottom:10px;}
+.maplay{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;}
+.mapstage{position:relative;min-width:0;width:100%;}
+.mapwrap{display:block;width:100%;height:clamp(620px,calc(100vh - 185px),1040px);min-height:620px;border:1px solid #6f8d70;border-radius:14px;overflow:hidden;background:#9bd0dc;box-shadow:0 20px 55px #142b241f;}
+.map3d-host{position:relative;width:100%;height:100%;min-height:620px;overflow:hidden;background:#9bd0dc;}
+.map3d-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;}
+.map3d-canvas:active{cursor:grabbing;}
+.map3d-vignette{background:linear-gradient(180deg,rgba(18,44,37,.16),transparent 20%,transparent 80%,rgba(18,44,37,.12));}
+.map3d-caption{top:16px;left:18px;padding:9px 13px;border:1px solid #ffffff65;border-radius:999px;background:#1b3c35a8;backdrop-filter:blur(8px);font-size:11px;}
+.map3d-camera-hint{right:18px;bottom:18px;padding:9px 13px;border-radius:999px;background:#1b3c35c9;color:#fff;font-size:11px;}
+.mapwrap .legend{position:absolute;z-index:5;left:16px;bottom:14px;max-width:min(760px,70%);padding:9px 13px;border:1px solid #ffffff65;border-radius:10px;background:#f7f4e8df;color:#33453b;box-shadow:0 6px 20px #142b2422;backdrop-filter:blur(8px);font-size:11px;}
+.mapwrap .legend .lnote{justify-content:flex-start;text-align:left;flex-basis:100%;font-size:10px;}
+.mapstage .maphud{position:absolute;inset:0;pointer-events:none;z-index:6;}
+.mapstage .maphud>*{pointer-events:auto;}
+.mapstage .maphud .keys{left:16px;top:64px;max-width:330px;padding:10px 12px;border:1px solid #ffffff75;border-radius:10px;background:#f7f4e8e8;color:#2c4038;box-shadow:0 6px 20px #142b2420;}
+.mapstage .maphud .keys kbd{background:#e2e8dd;color:#1d342b;border-color:#c3d0c0;}
+.mapstage .maphud .keys small{color:#5d7164;}
+.mapstage .maphud .enter{right:18px;top:16px;}
+.mapstage .maphud .enter button{border-radius:999px;box-shadow:0 8px 24px #172f2860;}
+.mapstage .maphud .pad{right:22px;bottom:74px;}
+.mapstage .maphud .pb{background:#f7f4e8e8;color:#284035;border:1px solid #d6dfd0;box-shadow:0 5px 16px #172f2830;}
+.mapstage .maphud .pb:active{background:#e6b34f;color:#172f28;}
+.mpanel{position:static;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,.7fr);gap:10px 18px;max-height:none;overflow:visible;}
+.mpanel .mcard{grid-row:span 2;border-radius:12px;}
+.mpanel .lh{align-self:end;margin:0 0 2px;}
+.mpanel .storyprogress{margin:0;color:var(--mut);font-size:12px;}
+.mpanel .mlist{grid-column:2;}
+@media(max-width:850px){.mapwrap,.map3d-host{height:clamp(540px,72vh,760px);min-height:540px}.mpanel{grid-template-columns:minmax(0,1fr)}.mpanel .mcard{grid-row:auto}.mpanel .mlist{grid-column:1}.mapwrap .legend{max-width:calc(100% - 24px);left:12px;bottom:12px}.mapstage .maphud .keys{max-width:250px;top:58px;font-size:11px}.mapstage .maphud .keys small{font-size:10px}}
+@media(max-width:560px){.mapscreen{padding:8px 8px 30px}.mapwrap,.map3d-host{height:68vh;min-height:480px}.map3d-caption{top:10px;left:10px;font-size:9px}.mapstage .maphud .keys{display:none}.mapstage .maphud .pad{right:12px;bottom:74px}.mapwrap .legend{font-size:10px}.map3d-camera-hint{display:none}}
+
+/* Driving map: full browser-game viewport */
+.mapwrap{height:clamp(680px,calc(100vh - 150px),1180px);min-height:680px;border-radius:16px;}
+.map3d-host{min-height:680px;}
+@media(max-width:850px){.mapwrap,.map3d-host{height:76vh;min-height:560px}}
+
+/* FORENSIX simulation engine canvas */
+.g3d-host{position:relative;display:block;flex:1 1 auto;min-height:0;width:100%;height:100%;overflow:hidden;background:#14232b;isolation:isolate}
+.g3d-host .g3d-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;outline:none}
+@media(max-width:650px){.mapwrap{height:clamp(390px,68vh,720px)}}
+
+
+/* Указатель следующего сюжетного дела на 3D-карте. */
+.g3d-target-arrow{
+ position:absolute;z-index:6;display:none;align-items:center;justify-content:center;
+ width:34px;height:34px;transform:translate(-50%,-50%);pointer-events:none;
+ border:1px solid #ffffffa8;border-radius:50%;background:#102b3be8;
+ box-shadow:0 3px 16px #07131d75;color:#53e2df;
+}
+.g3d-target-arrow i{display:block;font-style:normal;font-size:25px;line-height:1;transform:rotate(var(--rot,0rad));text-shadow:0 0 10px #20c6c8a8}
+.g3d-target-arrow span{position:absolute;left:50%;top:calc(100% + 7px);transform:translateX(-50%);padding:4px 7px;
+ border:1px solid #ffffff42;border-radius:4px;background:#102b3be8;color:#e9ffff;
+ font:700 9px/1.2 ui-monospace,monospace;letter-spacing:.08em;white-space:nowrap}
+
+/* ==========================================================
+   FORENSIX · RETRO CRT TERMINAL UI
+   Visual layer only: gameplay logic, simulation and 3D world are untouched.
+   ========================================================== */
+:root,
+:root[data-theme="dark"],
+:root[data-theme="light"] {
+  color-scheme: dark;
+  --bg: #07110c;
+  --panel: #0d1b13;
+  --panel2: #12251a;
+  --fg: #c1e8cd;
+  --mut: #83a990;
+  --acc: #5ce68a;
+  --accfg: #06140c;
+  --line: rgba(107, 232, 158, .24);
+  --tag: #82dca0;
+  --body: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+  --mono: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+  --red: #d77868;
+  --blue: #70b6a0;
+  --dot: rgba(92, 230, 138, .07);
+}
+html, body { background: #07110c !important; color: var(--fg); }
+body {
+  font-family: var(--mono) !important;
+  line-height: 1.55;
+  background:
+    radial-gradient(ellipse at center, rgba(25, 70, 43, .16), transparent 68%),
+    radial-gradient(ellipse at center, #102018 0%, #07110c 72%, #030805 100%) !important;
+}
+body::before { opacity: .20; background-image: radial-gradient(rgba(107,232,158,.20) .7px, transparent 1px) !important; }
+/* Scanlines sit above the interface but below modal dialogs; the driving viewport is excluded. */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 10; pointer-events: none;
+  opacity: .17;
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent 2px, rgba(0,0,0,.42) 3px, rgba(0,0,0,.42) 4px);
+}
+main, .menu, .app, .rvb-page { color: var(--fg); }
+.menu, .app, .rvb-page { font-family: var(--mono) !important; }
+::selection { color: #06140c; background: #5ce68a; }
+
+/* Terminal typography and headings */
+h1, h2, h3, h4, .sect, .wm, .caseno, .eyebrow, .mono,
+.maphead h1, .mcard h2, .termbar {
+  font-family: var(--mono) !important;
+  letter-spacing: .025em;
+  text-shadow: 0 0 8px rgba(107,232,158,.24);
+}
+h1, h2, h3 { color: #83f0a8; }
+p, li, label, small, .hint, .mut { font-family: var(--mono); }
+.caseno, .eyebrow, .co, .mk, .grp { color: #4c9a69 !important; letter-spacing: .12em; text-transform: uppercase; }
+
+/* Framed terminal workspaces */
+.menu { max-width: 1500px; padding-top: clamp(24px, 4vw, 58px); }
+.hero, .top, .rail, .main, .card, .next, .board, .steps, .note,
+.termwin, .overlay .card, .nb, .mcard, .mpanel, .rvb-page .card,
+.rvB-page .case, .case, .toast, .cork {
+  background: rgba(6, 20, 12, .94) !important;
+  color: var(--fg) !important;
+  border-color: var(--line) !important;
+  box-shadow: 0 0 0 1px rgba(92,230,138,.035), 0 0 24px rgba(34,150,76,.07) !important;
+}
+.hero {
+  padding: clamp(20px, 4vw, 46px) !important;
+  border: 1px solid rgba(107,232,158,.32);
+  position: relative;
+}
+.hero::before {
+  content: "C:\\FORENSIX\\SYSTEM\\BOOT";
+  position: absolute; top: 12px; left: 18px;
+  color: #468c64; font: 10px var(--mono); letter-spacing: .14em;
+}
+.hero .lead { color: #9acbaa !important; max-width: 72ch; font-size: 14px; }
+.hero .wm svg text { fill: #6be89e; filter: drop-shadow(0 0 7px rgba(107,232,158,.42)); }
+.startnote, .uvhint { color: #6b9b7c !important; font-size: 12px; }
+.steps { border: 1px solid var(--line); padding: 18px 22px 18px 42px; }
+.steps li { border-color: var(--line) !important; padding: 8px 0; }
+.steps li b { color: #80e9a1; }
+.steps li span { color: #83a98e; }
+.sect { color: #6be89e !important; text-transform: uppercase; font-size: 17px; }
+
+/* CLI-like controls: square brackets, phosphor hover inversion */
+button, .button, input, select, textarea, .opt, .chk {
+  font-family: var(--mono) !important;
+  border-radius: 0 !important;
+}
+button {
+  min-height: 36px;
+  padding: 7px 12px;
+  color: #8fe9aa !important;
+  background: #081a0f !important;
+  border: 1px solid rgba(107,232,158,.42) !important;
+  box-shadow: inset 0 0 12px rgba(60,180,98,.035);
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: .035em;
+  transition: color .12s, background .12s, box-shadow .12s, border-color .12s;
+}
+button::before { content: "[ "; color: inherit; opacity: .7; }
+button::after { content: " ]"; color: inherit; opacity: .7; }
+button:hover:not(:disabled), button:focus-visible:not(:disabled) {
+  color: #06140c !important; background: #5ce68a !important;
+  border-color: #5ce68a !important;
+  box-shadow: 0 0 14px rgba(92,230,138,.34);
+  outline: none;
+}
+button:hover:not(:disabled)::before, button:hover:not(:disabled)::after,
+button:focus-visible:not(:disabled)::before, button:focus-visible:not(:disabled)::after { color: #06140c; }
+button.pri, button.big.start {
+  color: #06140c !important; background: #5ce68a !important;
+  border-color: #5ce68a !important; font-weight: 700;
+  box-shadow: 0 0 13px rgba(92,230,138,.18);
+}
+button.pri:hover:not(:disabled), button.big.start:hover:not(:disabled) {
+  color: #5ce68a !important; background: #06140c !important;
+}
+button.pri:hover:not(:disabled)::before, button.pri:hover:not(:disabled)::after { color: #5ce68a; }
+button:disabled { opacity: .38; filter: grayscale(.5); }
+button.sm { min-height: 30px; padding: 4px 9px; font-size: 10px; }
+input, select, textarea {
+  color: #a9edbd !important; background: #031008 !important;
+  border: 1px solid rgba(107,232,158,.35) !important;
+  box-shadow: inset 0 0 12px rgba(0,0,0,.32);
+  caret-color: #6be89e;
+}
+input::placeholder, textarea::placeholder { color: #477a58 !important; }
+input:focus, select:focus, textarea:focus { outline: 1px solid #5ce68a !important; box-shadow: 0 0 10px rgba(92,230,138,.16); }
+kbd { color: #06140c !important; background: #6be89e !important; border: 0 !important; border-radius: 0 !important; box-shadow: 0 0 7px rgba(107,232,158,.2); font-family: var(--mono) !important; }
+
+/* App shell and navigation */
+.app { max-width: 1600px; margin: 0 auto; }
+.top {
+  border: 1px solid var(--line) !important; border-top: 2px solid #5ce68a !important;
+  padding: 15px 18px !important; gap: 16px;
+}
+.top h1 { color: #a8efbd !important; font-size: clamp(17px, 2vw, 23px) !important; }
+.top h1 small { color: #568b67 !important; }
+.top .stat { border-left: 1px solid var(--line) !important; }
+.top .stat span, .stat span { color: #5c956e !important; font-size: 9px !important; text-transform: uppercase; letter-spacing: .1em; }
+.top .stat b { color: #8de9a8 !important; font-family: var(--mono); }
+.rail { border: 1px solid var(--line) !important; padding: 12px !important; }
+.rail .grp { color: #477e58 !important; font-size: 9px; }
+.rail button { width: 100%; text-align: left; background: transparent !important; border: 1px solid transparent !important; border-bottom: 1px solid rgba(107,232,158,.13) !important; }
+.rail button b { color: inherit; }
+.rail button small { color: #588969 !important; }
+.rail button[aria-current="true"], .rail button.on, .rail button.map-nav {
+  color: #06140c !important; background: #5ce68a !important; border-color: #5ce68a !important;
+}
+.rail button[aria-current="true"] small, .rail button.map-nav small { color: #164a2b !important; }
+.rail button[aria-current="true"]::before, .rail button[aria-current="true"]::after,
+.rail button.map-nav::before, .rail button.map-nav::after { color: #06140c; }
+.main { min-width: 0; }
+.next { border: 1px solid var(--line) !important; border-left: 3px solid #5ce68a !important; }
+.next p b { display: block; color: #76e99b; text-transform: uppercase; font-size: 10px; letter-spacing: .12em; }
+
+/* Investigation content, evidence tables and cards */
+.card, .case, .note, .steps, .termwin, .board, .nb, .overlay .card {
+  border: 1px solid var(--line) !important;
+  border-radius: 0 !important;
+}
+.card h2, .card h3, .case h3 { color: #83eaa1 !important; }
+.card p, .case p, .hint, .mut { color: #8cb99a; }
+.tag, .cnt, .good { border-radius: 0 !important; color: #06140c !important; background: #5ce68a !important; }
+table { border-collapse: collapse; }
+th, td { border-color: rgba(107,232,158,.18) !important; }
+tbody tr:hover, .mlist li:hover { color: #06140c; background: #5ce68a; }
+
+/* Terminal window: classic phosphor output and blinking block cursor */
+.termwin { border: 1px solid rgba(107,232,158,.48) !important; }
+.termbar { background: #0d2918 !important; color: #6be89e !important; border-bottom: 1px solid var(--line) !important; padding: 8px 12px; font-size: 10px; text-transform: uppercase; }
+.term { background: #020a05 !important; color: #75e99a !important; font-family: var(--mono) !important; text-shadow: 0 0 5px rgba(107,232,158,.22); }
+.term pre { font-family: var(--mono) !important; line-height: 1.5; }
+.term .prompt .c { color: #5ce68a !important; }
+.term .prompt input { background: transparent !important; border: 0 !important; box-shadow: none !important; }
+.term .prompt input:focus { outline: none !important; }
+.term .prompt::after { content: "█"; color: #6be89e; animation: crt-cursor 1s steps(1,end) infinite; }
+@keyframes crt-cursor { 50% { opacity: 0; } }
+
+/* Dialogs, notebook, notifications */
+.overlay { background: rgba(0,8,3,.88) !important; backdrop-filter: blur(2px); }
+.overlay .card { border-top: 2px solid #5ce68a !important; }
+.nb { background: #06140c !important; border-left: 2px solid #5ce68a !important; }
+.nb textarea { background: #020a05 !important; }
+.toast { color: #9df0b5 !important; border: 1px solid #5ce68a !important; background: #0b2414 !important; }
+
+/* Map interface only. Keep the actual 3D world/canvas rendering and controls intact. */
+.maphead { border: 1px solid var(--line); padding: 12px 16px; background: rgba(6,20,12,.94) !important; }
+.maphead h1 { color: #83efa5 !important; font-family: var(--mono) !important; text-transform: uppercase; }
+.maphead p, .maphead .stat span { color: #699878 !important; }
+.maphead .stat b { color: #9aefb2 !important; }
+.mpanel { color: var(--fg) !important; }
+.mcard { border: 1px solid rgba(107,232,158,.36) !important; border-top: 2px solid #5ce68a !important; background: rgba(6,20,12,.97) !important; }
+.mcard h2, .mpanel .lh { color: #80e99f !important; font-family: var(--mono) !important; text-transform: uppercase; }
+.mcard p, .mpanel .storyprogress { color: #8ab99a !important; }
+.mcard .storychapter, .mcard .mk { color: #55936a !important; }
+.mpanel .mlist li { border-bottom: 1px solid rgba(107,232,158,.16) !important; }
+.mpanel .mlist button { background: transparent !important; border: 0 !important; border-bottom: 1px solid rgba(107,232,158,.13) !important; color: #8fe9aa !important; }
+.mpanel .mlist button.on, .mpanel .mlist button:hover { color: #06140c !important; background: #5ce68a !important; }
+.mpanel .mlist button small { color: #5f9871 !important; }
+.mpanel .mlist button.on small, .mpanel .mlist button:hover small { color: #17482a !important; }
+.mapstage .maphud .keys, .mapstage .maphud .enter.off span {
+  color: #8ee8a8 !important; background: rgba(4,17,9,.94) !important;
+  border: 1px solid rgba(107,232,158,.5) !important; border-radius: 0 !important;
+  box-shadow: 0 0 18px rgba(30,150,70,.14) !important;
+}
+.mapstage .maphud .keys small { color: #5d956e !important; }
+.mapstage .maphud .pb { color: #8de9a8 !important; background: rgba(4,17,9,.94) !important; border: 1px solid rgba(107,232,158,.5) !important; }
+.mapstage .maphud .pb:active { color: #06140c !important; background: #5ce68a !important; }
+/* The game viewport deliberately sits above the CRT overlay. No canvas filters or shaders added. */
+.mapwrap { position: relative; z-index: 11; }
+.map3d-host, .map3d-canvas, .g3d-host, .g3d-canvas { filter: none !important; text-shadow: none !important; }
+.mapwrap .legend { border-radius: 0 !important; border: 1px solid rgba(107,232,158,.45) !important; background: rgba(4,17,9,.94) !important; color: #8ee8a8 !important; box-shadow: none !important; }
+.mapwrap .legend .lnote { color: #619571 !important; }
+
+/* RvB and mobile layout */
+.rvb-page { background: transparent !important; }
+.rvb-page .rvb-top { border-bottom: 1px solid var(--line) !important; }
+.rvb-page .card, .rvb-page .case { background: #081a0f !important; }
+.rvb-page table tr:hover { background: #5ce68a !important; color: #06140c !important; }
+@media (max-width: 700px) {
+  .menu { padding-left: 12px; padding-right: 12px; }
+  .hero { padding: 34px 14px 18px !important; }
+  .hero .lead { font-size: 12px !important; }
+  .wm svg { max-height: 112px; }
+  .steps { padding-left: 28px; }
+  .top { gap: 10px; }
+  .top h1 { font-size: 15px !important; }
+  .rail { padding: 7px !important; }
+  .rail button { padding: 7px !important; }
+  .term pre { overflow-wrap: anywhere; white-space: pre-wrap; }
+  body::after { opacity: .11; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .term .prompt::after { animation: none; }
+  *, *::before, *::after { scroll-behavior: auto !important; }
+}
+
+
+/* ==========================================================
+   FORENSIX CRT — functional UV layer, monitor stickers, map layout
+   ========================================================== */
+:root, :root[data-theme="dark"], :root[data-theme="light"] {
+  --uvink: #79f0a6;
+  --sticker-mint: #c9f3d4;
+  --sticker-blue: #c9e8f3;
+  --sticker-yellow: #f3edbd;
+  --sticker-lilac: #e2d5f3;
+}
+/* Animated UV Matrix rain is a background layer, always behind the application UI. */
+.wall {
+  /* УФ-журналы находятся под интерфейсом: свет проявляет фон, но не перекрывает контент. */
+  z-index: 0 !important;
+  pointer-events: none !important;
+  mix-blend-mode: screen;
+  filter: drop-shadow(0 0 2px #79f0a655);
+  opacity: .72;
+}
+main { position: relative; z-index: 1; }
+html.lamp-on { --uvink: #8dffb4; }
+:root[data-theme="dark"] { --uvink: #8dffb4; }
+:root[data-theme="light"] { --uvink: #168d53; }
+/* Smooth, phosphor-like UV reveal instead of the default violet/blue tint. */
+.dock .lampbtn[aria-pressed="true"] {
+  color: #06140c !important;
+  background: #79f0a6 !important;
+  border-color: #79f0a6 !important;
+  box-shadow: 0 0 18px #79f0a655;
+}
+.dock .lampbtn[aria-pressed="true"]::before,
+.dock .lampbtn[aria-pressed="true"]::after { color: #06140c !important; }
+
+/* Colored paper notes: taped to the monitor, not pinned to a red string board. */
+.monitor-stickers {
+  position: relative;
+  gap: clamp(18px, 2.4vw, 32px) !important;
+  padding: 26px 8px 18px !important;
+  max-width: 1040px !important;
+  background: transparent !important;
+}
+.monitor-stickers .note {
+  position: relative;
+  min-height: 245px;
+  padding: 34px 24px 22px !important;
+  border: 1px solid #ffffff55 !important;
+  border-radius: 2px 3px 5px 2px !important;
+  color: #17251d !important;
+  box-shadow: 0 2px 3px #0008, 0 16px 26px -13px #000d, inset 0 1px #ffffffa8 !important;
+  transform: rotate(var(--r, 0deg));
+  overflow: visible;
+}
+.monitor-stickers .note:nth-child(1) { background: linear-gradient(145deg,#d9f4df,#bce6c8) !important; }
+.monitor-stickers .note:nth-child(2) { background: linear-gradient(145deg,#d8eff7,#b9dce9) !important; }
+.monitor-stickers .note::before,
+.evidence-stickers .clue:not(.slot)::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  width: 76px;
+  height: 19px;
+  left: 50%;
+  top: -9px;
+  transform: translateX(-50%) rotate(-2deg);
+  background: #d7f0c7b8;
+  border-left: 1px solid #ffffff80;
+  border-right: 1px solid #ffffff80;
+  box-shadow: 0 1px 2px #0002;
+}
+.monitor-stickers .note:nth-child(2)::before { background: #bfe7f0c9; transform: translateX(-50%) rotate(2deg); }
+.monitor-stickers .note h3 { color: #183527 !important; text-shadow: none !important; }
+.monitor-stickers .note p,
+.monitor-stickers .note .co,
+.monitor-stickers .note .hint { color: #365747 !important; }
+.monitor-stickers .note button {
+  color: #173c2a !important;
+  background: #effaf0 !important;
+  border-color: #719b7c !important;
+}
+.monitor-stickers .note button.pri { color: #eaffef !important; background: #174b31 !important; }
+.monitor-stickers .note input { color: #173c2a !important; background: #f3fff5 !important; border-color: #8ab69a !important; }
+
+/* Evidence cards use the same taped-note illusion, with a rotating set of paper colors. */
+.evidence-stickers { gap: 24px 20px !important; }
+.evidence-stickers .clue {
+  position: relative;
+  min-height: 150px;
+  padding: 28px 17px 17px !important;
+  border: 1px solid #ffffff55 !important;
+  border-radius: 2px 3px 5px 2px !important;
+  box-shadow: 0 2px 3px #0008, 0 13px 22px -13px #000d, inset 0 1px #ffffffa8 !important;
+}
+.evidence-stickers .sticker-tone-0 { background: linear-gradient(145deg,#d9f4df,#bce6c8) !important; }
+.evidence-stickers .sticker-tone-1 { background: linear-gradient(145deg,#d8eff7,#b9dce9) !important; }
+.evidence-stickers .sticker-tone-2 { background: linear-gradient(145deg,#f5efc9,#e8dfa9) !important; }
+.evidence-stickers .sticker-tone-3 { background: linear-gradient(145deg,#e9def7,#d7c8ec) !important; }
+.evidence-stickers .clue b { color: #20392c !important; text-shadow: none !important; }
+.evidence-stickers .clue p,
+.evidence-stickers .clue .mut { color: #40594a !important; }
+.evidence-stickers .clue .tag { color: #effff2 !important; background: #244d36 !important; }
+.evidence-stickers .clue.slot { background: transparent !important; border: 1px dashed var(--line) !important; box-shadow: none !important; }
+.evidence-stickers .clue.slot::before { display: none; }
+
+/* Map: map remains full width; the settlement/details panel sits below it and uses the width. */
+.mapscreen { width: 100% !important; max-width: none !important; }
+.maplay {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 14px !important;
+  width: 100% !important;
+}
+.mapstage { width: 100% !important; min-width: 0 !important; }
+.mapwrap { width: 100% !important; }
+.mpanel {
+  position: static !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  overflow: visible !important;
+  gap: 8px !important;
+  padding: 14px 16px !important;
+  border: 1px solid var(--line) !important;
+  background: rgba(6,20,12,.94) !important;
+}
+.mpanel .mcard { grid-column: 1 !important; grid-row: auto !important; width: 100% !important; }
+.mpanel .lh, .mpanel .storyprogress, .mpanel .mlist { grid-column: 1 !important; }
+.mpanel .lh { margin: 8px 0 0 !important; }
+.mpanel .mlist {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)) !important;
+  align-items: stretch !important;
+  gap: 7px 12px !important;
+  width: 100% !important;
+}
+.mpanel .mlist li { display: block !important; min-width: 0 !important; width: 100% !important; }
+.mpanel .mlist button {
+  display: grid !important; grid-template-columns: 22px minmax(0, 1fr) !important;
+  grid-template-rows: auto auto !important; align-items: center !important;
+  column-gap: 9px !important; row-gap: 2px !important;
+  min-width: 0 !important; width: 100% !important; min-height: 52px !important;
+  padding: 8px 10px !important; text-align: left !important;
+  white-space: normal !important; overflow: hidden !important;
+}
+.mpanel .mlist button .ml { grid-column: 1; grid-row: 1 / span 2; }
+.mpanel .mlist button b { grid-column: 2; min-width: 0; overflow-wrap: anywhere; }
+.mpanel .mlist button small { grid-column: 2; min-width: 0; margin: 0 !important; white-space: normal !important; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .monitor-stickers .note { min-height: 0; }
+  .mpanel { padding: 10px !important; }
+  .mpanel .mlist { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
+/* ==========================================================
+   FORENSIX CRT v3 — hard override for the legacy navy theme
+   and clean separators in the three instruction cards.
+   ========================================================== */
+:root,
+:root[data-theme="dark"],
+:root[data-theme="light"] {
+  --bg: #07110c;
+  --panel: #0b1a11;
+  --panel2: #102318;
+  --fg: #c1e8cd;
+  --mut: #83a990;
+  --line: rgba(107, 232, 158, .24);
+  --acc: #5ce68a;
+  --dot: rgba(92, 230, 138, .07);
+  color-scheme: dark;
+}
+html,
+html[data-theme="dark"],
+html[data-theme="light"],
+body,
+:root[data-theme="dark"] body,
+:root[data-theme="light"] body {
+  background-color: #07110c !important;
+  color: #c1e8cd !important;
+}
+body,
+:root[data-theme="dark"] body,
+:root[data-theme="light"] body {
+  background-image:
+    radial-gradient(ellipse at 50% 35%, rgba(25, 70, 43, .16), transparent 68%),
+    radial-gradient(ellipse at center, #102018 0%, #07110c 72%, #030805 100%) !important;
+}
+/* Remove the old navy canvas behind the driving map as well. */
+:root[data-theme="dark"] .mapwrap,
+:root[data-theme="light"] .mapwrap,
+.mapwrap {
+  background: #07110c !important;
+}
+.maphead,
+.mpanel,
+.mcard,
+.hero,
+.top,
+.rail,
+.main,
+.card,
+.next,
+.board,
+.steps,
+.note,
+.termwin,
+.nb,
+.rvb-page .card,
+.rvb-page .case {
+  background-color: #0b1a11 !important;
+}
+
+/* Three equal instruction cards with deliberate, consistent separators. */
+.steps {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  align-items: stretch !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  margin: 22px 0 28px !important;
+  overflow: hidden !important;
+  background: #0b1a11 !important;
+  border: 1px solid rgba(107, 232, 158, .28) !important;
+}
+.steps li,
+.steps li:first-child {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  min-width: 0 !important;
+  padding: 18px 20px !important;
+  gap: 7px !important;
+  border: 0 !important;
+  border-right: 1px solid rgba(107, 232, 158, .22) !important;
+  background: transparent !important;
+}
+.steps li:last-child { border-right: 0 !important; }
+.steps li::before {
+  flex: 0 0 auto;
+  margin: 0 0 5px !important;
+  border-radius: 0 !important;
+  color: #5ce68a !important;
+  border-color: rgba(107, 232, 158, .6) !important;
+  background: rgba(92, 230, 138, .06) !important;
+}
+.steps li b {
+  display: block !important;
+  margin: 0 !important;
+  color: #8df0aa !important;
+  line-height: 1.4 !important;
+}
+.steps li span {
+  display: block !important;
+  min-width: 0 !important;
+  color: #91b99c !important;
+  font-size: 12px !important;
+  line-height: 1.65 !important;
+  overflow-wrap: anywhere !important;
+}
+@media (max-width: 760px) {
+  .steps { grid-template-columns: minmax(0, 1fr) !important; }
+  .steps li,
+  .steps li:first-child {
+    padding: 15px 17px !important;
+    border-right: 0 !important;
+    border-bottom: 1px solid rgba(107, 232, 158, .22) !important;
+  }
+  .steps li:last-child { border-bottom: 0 !important; }
+}
+
+/* MATRIX ambience: permanent animated backdrop, switchable from the floating control. */
+.wall.matrix-wall {
+  position: fixed !important; inset: 0 !important; z-index: 0 !important;
+  width: 100vw !important; height: 100dvh !important; pointer-events: none !important;
+  opacity: .9; mix-blend-mode: screen;
+}
+body > #root { position: relative; z-index: 1; isolation: isolate; }
+#root > main { position: relative; z-index: 1; }
+.matrix-dock { z-index: 1200 !important; left: auto !important; right: 16px !important; bottom: 14px !important; }
+.matrix-toggle {
+  min-height: 36px !important; padding: 7px 12px !important; gap: 8px !important;
+  color: #8ef0ad !important; background: rgba(5,18,10,.88) !important;
+  border: 1px solid rgba(92,230,138,.5) !important; border-radius: 2px !important;
+  box-shadow: 0 0 18px rgba(56,220,112,.12), inset 0 0 12px rgba(56,220,112,.06);
+  font: 700 10px var(--mono) !important; letter-spacing: .12em;
+}
+.matrix-toggle[aria-pressed="false"] { color: #789482 !important; border-color: rgba(120,148,130,.35) !important; }
+.matrix-off .matrix-wall { display: none !important; }
+
+/* Full-screen investigation workspace. The tab strip becomes a bottom HUD. */
+.app.game-fullscreen {
+  width: 100% !important; max-width: none !important; height: 100dvh !important;
+  min-height: 100dvh !important; margin: 0 !important; overflow: hidden !important;
+  display: grid !important; grid-template-columns: minmax(0,1fr) !important;
+  grid-template-rows: auto minmax(0,1fr) auto !important;
+  grid-template-areas: "top" "main" "rail" !important;
+  background: rgba(3,12,7,.22) !important;
+}
+.app.game-fullscreen .top {
+  position: relative !important; top: auto !important; z-index: 30 !important;
+  grid-area: top !important; width: 100% !important; min-width: 0 !important;
+  padding: 10px 18px !important; gap: 14px !important;
+  background: rgba(5,18,10,.9) !important; border: 0 !important;
+  border-bottom: 1px solid rgba(92,230,138,.35) !important;
+  box-shadow: 0 8px 26px rgba(0,0,0,.24) !important; backdrop-filter: blur(12px);
+}
+.app.game-fullscreen .top h1 { font-size: clamp(14px,1.35vw,19px) !important; }
+.app.game-fullscreen .top .stats { gap: 10px !important; }
+.app.game-fullscreen .rail {
+  grid-area: rail !important; position: relative !important; top: auto !important;
+  align-self: stretch !important; max-height: none !important; width: 100% !important;
+  display: flex !important; flex-direction: row !important; align-items: stretch !important;
+  gap: 5px !important; overflow-x: auto !important; overflow-y: hidden !important;
+  padding: 7px 12px calc(7px + env(safe-area-inset-bottom,0px)) !important;
+  margin: 0 !important; background: rgba(4,16,9,.94) !important;
+  border: 0 !important; border-top: 1px solid rgba(92,230,138,.42) !important;
+  box-shadow: 0 -8px 28px rgba(0,0,0,.28) !important; backdrop-filter: blur(14px);
+  scrollbar-width: thin;
+}
+.app.game-fullscreen .rail .grp { display: none !important; }
+.app.game-fullscreen .rail button {
+  flex: 0 0 auto !important; width: auto !important; min-width: 92px !important;
+  display: flex !important; flex-direction: row !important; justify-content: center !important;
+  align-items: center !important; gap: 7px !important; margin: 0 !important;
+  padding: 8px 13px !important; border: 1px solid rgba(92,230,138,.18) !important;
+  border-radius: 2px !important; background: rgba(11,31,18,.74) !important;
+  color: #9acbaa !important; white-space: nowrap !important;
+}
+.app.game-fullscreen .rail button .ic { margin: 0 !important; color: #6fbd88 !important; }
+.app.game-fullscreen .rail button b { font-size: 11px !important; letter-spacing: .04em; }
+.app.game-fullscreen .rail button small { display: none !important; }
+.app.game-fullscreen .rail button[aria-current="true"],
+.app.game-fullscreen .rail button.map-nav {
+  color: #06140c !important; background: #65e993 !important;
+  border-color: #65e993 !important; box-shadow: 0 0 16px rgba(92,230,138,.2) !important;
+}
+.app.game-fullscreen .rail button[aria-current="true"] .ic,
+.app.game-fullscreen .rail button.map-nav .ic { color: #06140c !important; }
+.app.game-fullscreen .main {
+  grid-area: main !important; min-height: 0 !important; height: 100% !important;
+  overflow: auto !important; width: 100% !important; max-width: none !important;
+  padding: 18px clamp(14px,2.4vw,36px) 28px !important;
+  scrollbar-color: rgba(92,230,138,.35) transparent;
+}
+.app.game-fullscreen .next { max-width: 100% !important; }
+
+/* Subtle VHS/CRT pass over the full game viewport, never intercepting input. */
+.app.game-fullscreen::after {
+  content: ""; position: fixed; inset: 0; z-index: 80; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(180,255,205,.035) 0 1px, transparent 1px 3px),
+              linear-gradient(90deg, rgba(255,0,60,.018), transparent 16%, transparent 84%, rgba(0,190,255,.018));
+  opacity: .48; mix-blend-mode: screen;
+}
+.app.game-fullscreen::before {
+  content: ""; position: fixed; inset: 0; z-index: 79; pointer-events: none;
+  box-shadow: inset 0 0 90px rgba(0,0,0,.36), inset 0 0 2px rgba(140,255,180,.2);
+}
+@media (max-width: 760px) {
+  .app.game-fullscreen { grid-template-rows: auto minmax(0,1fr) auto !important; }
+  .app.game-fullscreen .top { align-items: flex-start !important; flex-wrap: wrap !important; }
+  .app.game-fullscreen .top .stats { width: 100% !important; justify-content: space-between !important; }
+  .app.game-fullscreen .rail { gap: 4px !important; padding-inline: 7px !important; }
+  .app.game-fullscreen .rail button { min-width: 76px !important; padding: 8px 10px !important; }
+  .app.game-fullscreen .rail button b { font-size: 10px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wall.matrix-wall { opacity: .45; }
+}
+
+
+/* ==========================================================
+   FORENSIX GAME VIEWPORT — full-screen scene with overlay HUD
+   The HUD floats over the playable workspace; it never consumes
+   a grid row or shrinks the game area.
+   ========================================================== */
+.app.game-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 20 !important;
+  display: block !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  isolation: isolate !important;
+  background: transparent !important;
+}
+.app.game-fullscreen .top {
+  position: absolute !important;
+  inset: 0 0 auto 0 !important;
+  z-index: 42 !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 9px clamp(12px,2vw,28px) !important;
+  background: rgba(3,14,8,.78) !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(107,232,158,.34) !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,.24) !important;
+  backdrop-filter: blur(9px) saturate(1.12) !important;
+}
+.app.game-fullscreen .main {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 2 !important;
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: calc(var(--top-h, 82px) + 18px) clamp(12px,2vw,30px) 94px !important;
+  overflow: auto !important;
+  overscroll-behavior: contain !important;
+  scrollbar-gutter: stable;
+  background: transparent !important;
+}
+.app.game-fullscreen .rail {
+  position: absolute !important;
+  inset: auto 0 0 0 !important;
+  z-index: 44 !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 8px clamp(10px,2vw,26px) calc(8px + env(safe-area-inset-bottom,0px)) !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  background: linear-gradient(180deg,rgba(4,17,9,.78),rgba(2,10,5,.96)) !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(107,232,158,.42) !important;
+  box-shadow: 0 -10px 34px rgba(0,0,0,.3) !important;
+  backdrop-filter: blur(12px) saturate(1.12) !important;
+  scrollbar-width: thin !important;
+}
+.app.game-fullscreen .rail .grp { display: none !important; }
+.app.game-fullscreen .rail button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 90px !important;
+  min-height: 38px !important;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  margin: 0 !important;
+  padding: 8px 12px !important;
+  border: 1px solid rgba(107,232,158,.2) !important;
+  border-radius: 2px !important;
+  background: rgba(8,29,16,.68) !important;
+  color: #9acbaa !important;
+  white-space: nowrap !important;
+}
+.app.game-fullscreen .rail button b { font-size: 10px !important; letter-spacing: .045em !important; }
+.app.game-fullscreen .rail button small { display: none !important; }
+.app.game-fullscreen .rail button[aria-current="true"],
+.app.game-fullscreen .rail button.map-nav {
+  color: #06140c !important;
+  background: #65e993 !important;
+  border-color: #65e993 !important;
+  box-shadow: 0 0 14px rgba(92,230,138,.2), inset 0 0 0 1px rgba(255,255,255,.16) !important;
+}
+.app.game-fullscreen .rail button[aria-current="true"] .ic,
+.app.game-fullscreen .rail button.map-nav .ic { color: #06140c !important; }
+.app.game-fullscreen .next { max-width: none !important; }
+.app.game-fullscreen .toast-wrap { z-index: 50 !important; }
+.app.game-fullscreen .nb { z-index: 60 !important; }
+.app.game-fullscreen .overlay { z-index: 70 !important; }
+
+/* Compact overlay HUD on phones; keep the world behind it full bleed. */
+@media (max-width: 760px) {
+  .app.game-fullscreen .top {
+    padding: 7px 10px !important;
+    gap: 7px !important;
+  }
+  .app.game-fullscreen .top h1 { flex: 1 1 100% !important; font-size: 13px !important; }
+  .app.game-fullscreen .top .stats { width: 100% !important; gap: 8px !important; justify-content: space-between !important; }
+  .app.game-fullscreen .top .stat span { font-size: 8px !important; }
+  .app.game-fullscreen .top .stat b { font-size: 11px !important; }
+  .app.game-fullscreen .main {
+    padding: calc(var(--top-h,116px) + 10px) 9px 78px !important;
+  }
+  .app.game-fullscreen .rail {
+    justify-content: flex-start !important;
+    gap: 5px !important;
+    padding: 6px 7px calc(6px + env(safe-area-inset-bottom,0px)) !important;
+  }
+  .app.game-fullscreen .rail button { min-width: 72px !important; min-height: 34px !important; padding: 6px 8px !important; }
+  .app.game-fullscreen .rail button b { font-size: 9px !important; }
+}
+
+/* Matrix rain: slower, calmer phosphor fall. */
+.wall.matrix-wall { opacity: .68 !important; }
+
+/* ==========================================================
+   FORENSIX MAP HUD — mission data is part of the game viewport.
+   The 3D world remains full-screen; panels float over it.
+   ========================================================== */
+html:has(.game-map-screen),
+body:has(.game-map-screen) { height:100%; overflow:hidden !important; }
+body:has(.game-map-screen) main { height:100dvh; min-height:0; overflow:hidden; }
+.game-map-screen.mapscreen {
+  position:fixed !important; inset:0 !important; z-index:20 !important;
+  width:100vw !important; height:100dvh !important; max-width:none !important;
+  margin:0 !important; padding:0 !important; overflow:hidden !important;
+  background:#06100b !important;
+}
+.game-map-screen .maplay,
+.game-map-screen .mapstage {
+  position:absolute !important; inset:0 !important; display:block !important;
+  width:100% !important; height:100% !important; min-width:0 !important;
+  margin:0 !important; padding:0 !important;
+}
+.game-map-screen .mapwrap {
+  position:absolute !important; inset:0 !important; width:100% !important;
+  height:100% !important; min-height:0 !important; border:0 !important;
+  border-radius:0 !important; box-shadow:none !important; background:#07110c !important;
+}
+.game-map-screen .map3d-host { width:100% !important; height:100% !important; min-height:0 !important; }
+.game-map-screen .game-map-head {
+  position:absolute !important; z-index:30 !important; top:14px !important; left:16px !important; right:16px !important;
+  display:flex !important; align-items:center !important; gap:12px !important;
+  width:auto !important; margin:0 !important; padding:10px 14px !important;
+  border:1px solid rgba(107,232,158,.38) !important; border-radius:8px !important;
+  background:rgba(4,17,9,.84) !important; backdrop-filter:blur(12px) !important;
+  box-shadow:0 8px 28px rgba(0,0,0,.32) !important;
+}
+.game-map-screen .maphead .mt { flex:1 1 auto !important; min-width:180px !important; }
+.game-map-screen .maphead h1 { margin:0 !important; font:700 15px/1.2 var(--mono) !important; letter-spacing:.08em !important; }
+.game-map-screen .maphead p { margin:3px 0 0 !important; font:11px/1.35 var(--mono) !important; max-width:72ch !important; }
+.game-map-screen .maphead .stats { display:flex !important; gap:8px !important; margin-left:auto !important; }
+.game-map-screen .maphead .stat { min-width:86px !important; padding:5px 9px !important; border:1px solid rgba(107,232,158,.2) !important; background:rgba(10,31,18,.72) !important; }
+.game-map-screen .maphead .stat span { display:block !important; font:9px var(--mono) !important; }
+.game-map-screen .maphead .stat b { font:700 13px var(--mono) !important; }
+.game-map-screen .game-map-hud {
+  position:absolute !important; z-index:28 !important; left:18px !important; right:18px !important; bottom:16px !important;
+  display:grid !important; grid-template-columns:minmax(300px,.92fr) minmax(420px,1.08fr) !important;
+  grid-template-rows:auto auto minmax(0,1fr) !important; align-items:stretch !important;
+  gap:5px 14px !important; width:auto !important; max-width:none !important;
+  max-height:min(43vh,390px) !important; overflow:hidden !important;
+  padding:12px !important; border:1px solid rgba(107,232,158,.48) !important; border-radius:9px !important;
+  background:linear-gradient(145deg,rgba(3,15,8,.94),rgba(7,25,14,.88)) !important;
+  box-shadow:0 12px 40px rgba(0,0,0,.42),inset 0 1px rgba(154,255,183,.08) !important;
+  backdrop-filter:blur(14px) saturate(.8) !important;
+}
+.game-map-screen .game-map-hud .mcard {
+  grid-column:1 !important; grid-row:1 / 4 !important; align-self:stretch !important;
+  min-width:0 !important; max-height:100% !important; overflow-y:auto !important;
+  padding:12px 14px !important; border:1px solid rgba(107,232,158,.26) !important;
+  border-top:2px solid #5ce68a !important; border-radius:5px !important;
+  background:rgba(5,20,11,.72) !important; scrollbar-width:thin !important;
+}
+.game-map-screen .mcard h2 { font-size:clamp(18px,2vw,25px) !important; margin:3px 0 6px !important; }
+.game-map-screen .mcard p { font-size:11px !important; line-height:1.45 !important; margin:0 0 6px !important; max-width:none !important; }
+.game-map-screen .mcard .storychapter { font-size:10px !important; letter-spacing:.05em !important; }
+.game-map-screen .mcard .row { margin-top:8px !important; }
+.game-map-screen .mcard .row button { min-height:34px !important; padding:5px 12px !important; font-size:11px !important; }
+.game-map-screen .game-map-hud .lh { grid-column:2 !important; grid-row:1 !important; align-self:end !important; margin:0 !important; font:700 12px var(--mono) !important; letter-spacing:.08em !important; color:#8ceca7 !important; }
+.game-map-screen .game-map-hud .storyprogress { grid-column:2 !important; grid-row:2 !important; margin:0 !important; font:10px/1.3 var(--mono) !important; color:#78a989 !important; }
+.game-map-screen .game-map-hud .mlist {
+  grid-column:2 !important; grid-row:3 !important; align-content:start !important;
+  display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  grid-auto-rows:minmax(35px,auto) !important; gap:4px 8px !important;
+  min-height:0 !important; overflow-y:auto !important; padding:2px 3px 2px 0 !important;
+  scrollbar-width:thin !important;
+}
+.game-map-screen .game-map-hud .mlist li { min-width:0 !important; width:auto !important; }
+.game-map-screen .game-map-hud .mlist button {
+  display:grid !important; grid-template-columns:19px minmax(0,1fr) !important;
+  grid-template-rows:auto auto !important; column-gap:7px !important; row-gap:1px !important;
+  width:100% !important; min-height:35px !important; height:100% !important;
+  padding:4px 7px !important; border:1px solid rgba(107,232,158,.15) !important;
+  border-radius:3px !important; background:rgba(8,28,15,.55) !important;
+  text-align:left !important; white-space:normal !important;
+}
+.game-map-screen .game-map-hud .mlist button .ml { grid-column:1 !important; grid-row:1 / 3 !important; width:17px !important; height:17px !important; font-size:9px !important; }
+.game-map-screen .game-map-hud .mlist button b { grid-column:2 !important; min-width:0 !important; font:700 10px/1.2 var(--mono) !important; overflow-wrap:anywhere !important; }
+.game-map-screen .game-map-hud .mlist button small { grid-column:2 !important; margin:0 !important; min-width:0 !important; font:9px/1.2 var(--mono) !important; white-space:normal !important; overflow-wrap:anywhere !important; }
+.game-map-screen .game-map-hud .mlist button.on { border-color:#5ce68a !important; box-shadow:inset 2px 0 #5ce68a,0 0 12px rgba(92,230,138,.12) !important; }
+.game-map-screen .maphud { z-index:26 !important; }
+.game-map-screen .maphud .keys { top:84px !important; left:16px !important; }
+.game-map-screen .maphud .enter { top:84px !important; right:16px !important; }
+.game-map-screen .mapwrap .legend { left:16px !important; bottom:calc(min(43vh,390px) + 26px) !important; max-width:460px !important; font-size:9px !important; padding:5px 8px !important; }
+.game-map-screen .mapwrap .legend .lnote { display:none !important; }
+.game-map-screen .map3d-camera-hint { bottom:calc(min(43vh,390px) + 26px) !important; right:16px !important; }
+@media(max-width:900px) {
+  .game-map-screen .game-map-hud { grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; max-height:47vh !important; left:10px !important; right:10px !important; bottom:10px !important; }
+  .game-map-screen .game-map-hud .mcard { grid-column:1 !important; grid-row:1 / 4 !important; }
+  .game-map-screen .game-map-hud .lh,.game-map-screen .game-map-hud .storyprogress,.game-map-screen .game-map-hud .mlist { grid-column:2 !important; }
+  .game-map-screen .game-map-hud .mlist { grid-template-columns:minmax(0,1fr) !important; }
+  .game-map-screen .maphead p { display:none !important; }
+}
+@media(max-width:600px) {
+  .game-map-screen .game-map-head { top:6px !important; left:6px !important; right:6px !important; padding:6px !important; gap:6px !important; }
+  .game-map-screen .maphead .mt { min-width:0 !important; }
+  .game-map-screen .maphead h1 { font-size:10px !important; }
+  .game-map-screen .maphead .stats { gap:3px !important; }
+  .game-map-screen .maphead .stat { min-width:0 !important; padding:3px 5px !important; }
+  .game-map-screen .maphead .stat b { font-size:9px !important; }
+  .game-map-screen .game-map-hud { grid-template-columns:minmax(0,1fr) !important; grid-template-rows:auto auto auto minmax(0,1fr) !important; max-height:52vh !important; gap:4px !important; padding:7px !important; }
+  .game-map-screen .game-map-hud .mcard { grid-column:1 !important; grid-row:1 !important; max-height:18vh !important; }
+  .game-map-screen .game-map-hud .lh { grid-column:1 !important; grid-row:2 !important; }
+  .game-map-screen .game-map-hud .storyprogress { grid-column:1 !important; grid-row:3 !important; }
+  .game-map-screen .game-map-hud .mlist { grid-column:1 !important; grid-row:4 !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+  .game-map-screen .maphud .keys { display:none !important; }
+  .game-map-screen .maphud .pad { bottom:calc(52vh + 16px) !important; right:10px !important; transform:scale(.8); transform-origin:bottom right; }
+  .game-map-screen .mapwrap .legend { display:none !important; }
+}
+
+/* Optional, low-profile mission HUD: collapsed by default so driving stays unobstructed. */
+.game-map-screen .game-hud-dock{position:fixed!important;z-index:42!important;left:50%!important;bottom:14px!important;transform:translateX(-50%)!important;width:min(760px,calc(100vw - 32px))!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:7px!important;pointer-events:none!important}
+.game-map-screen .game-hud-dock button{pointer-events:auto!important;font-family:var(--mono)!important;letter-spacing:.04em!important}
+.game-map-screen .game-hud-launch{align-self:center!important;display:flex!important;align-items:center!important;gap:11px!important;min-width:250px!important;padding:9px 14px!important;border:1px solid rgba(107,232,158,.42)!important;border-radius:6px!important;background:rgba(3,14,8,.78)!important;color:#c5f5d1!important;box-shadow:0 5px 22px #0008!important;backdrop-filter:blur(10px)!important;text-align:left!important}
+.game-map-screen .game-hud-launch>span:nth-child(2){display:grid!important;gap:3px!important}.game-map-screen .game-hud-launch b{font-size:10px!important}.game-map-screen .game-hud-launch small{font-size:9px!important;color:#83b994!important}.game-map-screen .game-hud-launch i{margin-left:auto!important;font-style:normal!important;color:#71e99a!important}
+.game-map-screen .game-hud-launch .hud-led{width:7px!important;height:7px!important;border-radius:50%!important;background:#65ef91!important;box-shadow:0 0 9px #65ef91!important;flex:none!important}
+.game-map-screen .game-hud-collapse{align-self:center!important;padding:5px 12px!important;border:1px solid rgba(107,232,158,.3)!important;border-radius:4px!important;background:rgba(3,14,8,.8)!important;color:#9bd9ad!important;font-size:9px!important;backdrop-filter:blur(8px)!important}
+.game-map-screen .game-hud-dock .game-map-hud{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;bottom:auto!important;width:100%!important;max-height:min(42vh,360px)!important;min-height:0!important;grid-template-columns:minmax(0,1fr) minmax(0,.9fr)!important;grid-template-rows:auto auto minmax(0,1fr)!important;padding:10px!important;overflow:hidden!important}
+.game-map-screen .game-hud-hide,.game-map-screen .game-hud-reopen{position:fixed!important;z-index:43!important;right:14px!important;bottom:17px!important;pointer-events:auto!important;width:30px!important;height:30px!important;min-height:30px!important;padding:0!important;border:1px solid rgba(107,232,158,.3)!important;border-radius:50%!important;background:rgba(3,14,8,.76)!important;color:#9bd9ad!important;backdrop-filter:blur(8px)!important}
+.game-map-screen .game-hud-reopen{width:auto!important;border-radius:4px!important;padding:0 11px!important;font:10px var(--mono)!important}
+.game-map-screen .game-hud-dock.is-open{bottom:54px!important}
+.game-map-screen .mapwrap .legend{bottom:18px!important;max-width:330px!important;opacity:.72!important}
+@media(max-width:700px){.game-map-screen .game-hud-dock{width:calc(100vw - 20px)!important;bottom:8px!important}.game-map-screen .game-hud-dock .game-map-hud{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto minmax(0,1fr)!important;max-height:48vh!important}.game-map-screen .game-hud-dock .mcard{grid-column:1!important;grid-row:1!important;max-height:17vh!important}.game-map-screen .game-hud-dock .lh{grid-column:1!important;grid-row:2!important}.game-map-screen .game-hud-dock .storyprogress{grid-column:1!important;grid-row:3!important}.game-map-screen .game-hud-dock .mlist{grid-column:1!important;grid-row:4!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}.game-map-screen .game-hud-dock.is-open{bottom:42px!important}.game-map-screen .game-hud-hide,.game-map-screen .game-hud-reopen{right:10px!important;bottom:10px!important}}

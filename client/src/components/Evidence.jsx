@@ -1,7 +1,6 @@
 import {TACTICS,TECH} from '../../../shared/scenario.js';
 import {clk,core,has,mails,openSources} from '../../../shared/game.js';
 import Icon from './Icon.jsx';
-import Strings from './Strings.jsx';
 
 export function Story({C,S,go}){
  const list=core(C),log=S.story.filter(([,x])=>x!==C.p.brief);
@@ -45,11 +44,11 @@ export function Board({C,S}){
  return <>
   <div className="pips" style={{marginBottom:14}} role="img" aria-label="Прогресс по ключевым уликам">{list.map(k=><span key={k} className={'pip'+(has(S,k)?' on':'')}/>)}</div>
   <div className="board">
-   {!found.length&&<p className="mut" style={{margin:'0 0 18px'}}>Доска пуста. Отметьте первую подозрительную строку в разделе «Логи», и она появится здесь. Красная нить свяжет улики в порядке атаки.</p>}
-   <Strings className="grid">
-    {[...found].sort((a,b)=>order(a)-order(b)).map((k,i)=>{const e=C.ev[k];return <div className="clue pop" key={k} style={{'--r':(i%2?1.2:-1.1)+'deg'}}><i className="pin" data-pin aria-hidden="true" style={{left:(36+(i*19)%30)+'%'}}/><span className="tag">№{found.indexOf(k)+1}</span> <b>{e.title}</b><p className="mono" style={{margin:'8px 0',wordBreak:'break-word'}}>{e.text}</p><span className="mut">{e.t?`${e.t} · ${TECH[e.t][0]}`:'Индикатор / артефакт'}{e.bonus?' · бонус':''}</span></div>})}
-    {Array.from({length:missing},(_,i)=><div className="clue slot" key={'s'+i} aria-label="Улика ещё не найдена"><i className="pin off" aria-hidden="true"/><span className="hint">Ещё не найдено</span></div>)}
-   </Strings>
+   {!found.length&&<p className="mut" style={{margin:'0 0 18px'}}>Доска пуста. Отметьте первую подозрительную строку в разделе «Логи», чтобы добавить её сюда.</p>}
+   <div className="grid evidence-stickers">
+    {[...found].sort((a,b)=>order(a)-order(b)).map((k,i)=>{const e=C.ev[k];return <div className={'clue pop sticker-tone-'+(i%4)} key={k} style={{'--r':(i%2?1.2:-1.1)+'deg'}}> <span className="tag">№{found.indexOf(k)+1}</span> <b>{e.title}</b><p className="mono" style={{margin:'8px 0',wordBreak:'break-word'}}>{e.text}</p><span className="mut">{e.t?`${e.t} · ${TECH[e.t][0]}`:'Индикатор / артефакт'}{e.bonus?' · бонус':''}</span></div>})}
+    {Array.from({length:missing},(_,i)=><div className="clue slot" key={'s'+i} aria-label="Улика ещё не найдена"><span className="hint">Ещё не найдено</span></div>)}
+   </div>
   </div>
  </>;
 }

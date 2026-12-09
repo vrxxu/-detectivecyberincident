@@ -24,7 +24,7 @@ export const LEVEL_NEED={'Новичок':0,'Аналитик':1,'Эксперт
 
 // население по справочнику, округлённо; kind — что за объект на месте дела
 export const SETTLEMENTS=[
- {id:'sur',name:'Администрация',type:'город · база',x:63,y:35,hub:true},
+ {id:'sur',name:'Сургут',type:'город · база',x:63,y:35,hub:true},
  {id:'sol',name:'Солнечный',type:'посёлок',pop:10100,x:75,y:24,mission:'night',kind:'office',obj:'офис с бухгалтерией'},
  {id:'bar',name:'Барсово',type:'пгт',pop:5950,x:53,y:21,mission:'barsovo',kind:'boiler',obj:'котельная и диспетчерская теплосети'},
  {id:'bya',name:'Белый Яр',type:'пгт',pop:17900,x:72,y:50,mission:'byaryar',kind:'water',obj:'водоканал'},
@@ -42,15 +42,27 @@ export const SETTLEMENTS=[
  {id:'tun',name:'Тундрино',type:'село',pop:100,x:96,y:48}];
 
 // дорога: откуда, куда, промежуточные точки
+// Основная сеть: короткие понятные связи без лишних зигзагов.
+// Каждая дорога идёт напрямую между узлами; городские улицы формируют въезды.
 export const ROADS=[
- ['sur','bar',[[59,29]]],['sur','sol',[[69,30]]],['sur','bya',[[66,43]],'bridge'],['sur','fed',[[58,41],[54,45]],'bridge'],
- ['fed','lya',[[42,43],[36,38]]],['lya','niz',[[25,27],[17,23]]],['bar','syt',[[47,16]],'bridge'],['syt','lym',[[47,8],[54,6]]],
- ['sol','ult',[[80,17]]],['sur','rus',[[76,32],[83,31]]],['rus','say',[[87,37]]],['say','bya',[[78,46]]],
- ['bya','ugu',[[82,56]]],['bya','lok',[[66,56]]],['lok','kay',[[51,60]]],['fed','kay',[[46,55]]],['rus','tun',[[93,40]]]];
+ ['sur','bar',[]],['sur','sol',[]],['sur','bya',[],'bridge'],['sur','fed',[],'bridge'],
+ ['fed','lya',[[40,42]]],['lya','niz',[[20,27]]],['bar','syt',[],'bridge'],['syt','lym',[]],
+ ['sol','ult',[]],['sur','rus',[]],['rus','say',[]],['say','bya',[]],
+ ['bya','ugu',[[82,56]]],['bya','lok',[[67,57]]],['lok','kay',[[51,62]]],['fed','kay',[]],['rus','tun',[[94,40]]],
+ // Дополнительные короткие связи убирают необходимость делать большой крюк через соседние посёлки.
+ ['sur','lya',[[48,29]]],['bar','sol',[[64,20]]]];
 
 // граница суши и русло Оби (с юго-востока на северо-запад мимо Сургута)
 export const LAND=[[2,8],[22,1],[48,0],[74,3],[96,11],[100,34],[97,62],[72,70],[40,68],[12,64],[0,40]];
 export const RIVER=[[101,62],[90,56],[78,50],[67,44],[60,38],[56,31],[51,24],[45,16],[39,8],[33,-2]];
+
+// Умеренно сближаем населённые пункты, сохраняя географию и связи.
+// Городские кварталы остаются прежнего размера, а поездки между ними становятся короче.
+const MAP_EXPANSION=2.5, expandPoint=([x,y])=>[63+(x-63)*MAP_EXPANSION,35+(y-35)*MAP_EXPANSION];
+for(const s of SETTLEMENTS){s.x=63+(s.x-63)*MAP_EXPANSION;s.y=35+(s.y-35)*MAP_EXPANSION;}
+for(const r of ROADS)r[2]=r[2].map(expandPoint);
+for(let i=0;i<LAND.length;i++){const [x,y]=LAND[i];LAND[i]=[63+(x-63)*3.2,35+(y-35)*3.2];}
+for(let i=0;i<RIVER.length;i++)RIVER[i]=expandPoint(RIVER[i]);
 
 export const KM_PER_UNIT=4.6,KMH=70;
 const adj=new Map();
@@ -90,20 +102,58 @@ export const MAP_STORY={
 // ===== свободная езда на WASD =====
 // изометрия: размер клетки на экране, общий для отрисовки и движения
 export const ISO_W=7.2,ISO_H=3.7;
-export const CAR_PX=150;      // скорость на дороге, единиц экрана в секунду
-export const OFFROAD=.6;      // во сколько раз медленнее по бездорожью
-export const NEAR_R=4.2;      // на таком расстоянии от центра машина «въехала» в посёлок
+export const CAR_PX=360;      // скорость на дороге, единиц экрана в секунду
+export const OFFROAD=.34;      // во сколько раз медленнее по бездорожью
+export const NEAR_R=11.5;      // на таком расстоянии от центра машина «въехала» в посёлок
 
 export function distSeg(px,py,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy||1;let t=((px-a[0])*dx+(py-a[1])*dy)/l;t=Math.max(0,Math.min(1,t));return Math.hypot(px-(a[0]+t*dx),py-(a[1]+t*dy))}
 export const inLand=(x,y)=>{let c=false;for(let i=0,j=LAND.length-1;i<LAND.length;j=i++){const[a,b]=LAND[i],[e,f]=LAND[j];if((b>y)!==(f>y)&&x<(e-a)*(y-b)/(f-b)+a)c=!c}return c};
 const segsOf=pts=>pts.slice(1).map((p,i)=>[pts[i],p]);
 export const ROAD_SEGS=ROADS.flatMap(([a,b,w])=>segsOf([at(a),...w,at(b)]));
+export const townRadius=s=>1.55*(s.hub?22:(s.pop>10000?18:14));
+export const townStreetOffsets=s=>(s.hub?[-16,-8,0,8,16]:(s.pop>10000?[-14,-7,0,7,14]:[-12,0,12])).map(v=>v*1.35);
+export const townPlotOffsets=s=>(s.hub?[-12,-4,4,12]:(s.pop>10000?[-10,-3,3,10]:[-8,8])).map(v=>v*1.35);
+export const TOWN_ROAD_SEGS=SETTLEMENTS.flatMap(s=>{
+ const radius=townRadius(s),offsets=townStreetOffsets(s);
+ return offsets.flatMap(o=>[
+  [[s.x-radius,s.y+o],[s.x+radius,s.y+o]],
+  [[s.x+o,s.y-radius],[s.x+o,s.y+radius]]
+ ]);
+});
 export const RIVER_SEGS=segsOf(RIVER);
 const nearest=(x,y,segs)=>{let m=Infinity;for(const s of segs){const d=distSeg(x,y,s[0],s[1]);if(d<m)m=d}return m};
-export const onRoad=(x,y)=>nearest(x,y,ROAD_SEGS)<2.4;
-// река непроходима, кроме мест, где через неё проложена дорога
-export const inWater=(x,y)=>nearest(x,y,RIVER_SEGS)<2&&!onRoad(x,y);
-export const canDrive=(x,y)=>inLand(x,y)&&!inWater(x,y);
+export const onRoad=(x,y)=>nearest(x,y,ROAD_SEGS)<4.6||nearest(x,y,TOWN_ROAD_SEGS)<2.8;
+// Collision layout mirrors the low-poly houses and trees rendered by Map3D.
+export const HOUSE_COLLIDERS=[];
+// Keep physics in lockstep with the visible city blocks in Map3D.
+const townPlots=s=>{
+ const plots=[];
+ for(const oy of townPlotOffsets(s))for(const ox of townPlotOffsets(s)){
+  if(Math.hypot(ox,oy)<11.6)continue;
+  const x=s.x+ox,y=s.y+oy;
+  if(ROAD_SEGS.some(seg=>distSeg(x,y,seg[0],seg[1])<3.2)||TOWN_ROAD_SEGS.some(seg=>distSeg(x,y,seg[0],seg[1])<3.4))continue;
+  plots.push([x,y]);
+ }
+ return plots;
+};
+export const facilityPosition=s=>{
+ const candidates=townPlotOffsets(s).flatMap(oy=>townPlotOffsets(s).map(ox=>[s.x+ox,s.y+oy])).filter(([x,y])=>Math.hypot(x-s.x,y-s.y)>11.6);
+ return candidates.filter(p=>!TOWN_ROAD_SEGS.some(seg=>distSeg(p[0],p[1],seg[0],seg[1])<3.6)).sort((a,b)=>{const clearance=p=>Math.min(...ROAD_SEGS.map(seg=>distSeg(p[0],p[1],seg[0],seg[1])));return clearance(b)-clearance(a)})[0]||[s.x,s.y];
+};
+const plotsFor=s=>townPlots(s).filter(([x,y])=>!s.kind||Math.hypot(x-facilityPosition(s)[0],y-facilityPosition(s)[1])>.1);
+export const townBuildingCount=s=>plotsFor(s).length;
+export const buildingPosition=(s,i)=>plotsFor(s)[i]||[s.x,s.y];
+for(const s of SETTLEMENTS){for(let i=0;i<townBuildingCount(s);i++){const [hx,hy]=buildingPosition(s,i);HOUSE_COLLIDERS.push([hx,hy,1.28]);}}
+export const FACILITY_COLLIDERS=SETTLEMENTS.filter(s=>s.kind).map(s=>[...facilityPosition(s),2.8]);
+let treeSeed=20261208;const treeRandom=()=>{treeSeed=(treeSeed*1664525+1013904223)>>>0;return treeSeed/4294967296;};
+export const TREE_COLLIDERS=[];
+// Park trees are solid too; these exact coordinates are also used by Map3D.
+for(const s of SETTLEMENTS){if(!s.kind||s.hub){const radius=townRadius(s);for(let i=0;i<4;i++){const x=s.x-radius*.62+(i%2?0.9:-0.9),y=s.y-radius*.55+(i<2?-0.9:0.9);if(TOWN_ROAD_SEGS.some(seg=>distSeg(x,y,seg[0],seg[1])<3.2)||ROAD_SEGS.some(seg=>distSeg(x,y,seg[0],seg[1])<4.2))continue;TREE_COLLIDERS.push([x,y,.78]);}}}
+for(let i=0;i<1800&&TREE_COLLIDERS.length<360;i++){const x=(treeRandom()-.08)*210,y=(treeRandom()-.08)*150;if(!inLand(x,y))continue;if(SETTLEMENTS.some(s=>Math.hypot(s.x-x,s.y-y)<(s.hub?townRadius(s)+8:townRadius(s)+7)))continue;if(ROAD_SEGS.some(s=>distSeg(x,y,s[0],s[1])<3.8)||TOWN_ROAD_SEGS.some(s=>distSeg(x,y,s[0],s[1])<3.8))continue;if(Math.hypot(x-56*MAP_EXPANSION,y-36*MAP_EXPANSION)<12)continue;TREE_COLLIDERS.push([x,y,1.12]);treeRandom();}
+export const hitsObstacle=(x,y)=>HOUSE_COLLIDERS.some(([cx,cy,r])=>Math.hypot(x-cx,y-cy)<r+.82)||FACILITY_COLLIDERS.some(([cx,cy,r])=>Math.hypot(x-cx,y-cy)<r+.9)||TREE_COLLIDERS.some(([cx,cy,r])=>Math.hypot(x-cx,y-cy)<r+.82);
+// River, map edge, houses and trees stop the vehicle; collision response slides along edges.
+export const inWater=(x,y)=>nearest(x,y,RIVER_SEGS)<2.7&&!onRoad(x,y);
+export const canDrive=(x,y)=>inLand(x,y)&&!inWater(x,y)&&!hitsObstacle(x,y);
 
 // Один шаг машины. dir — направление на экране ([0,-1] — вверх, как W), dt — секунды.
 // Возвращает новую точку, пройденный путь d (в клетках карты) и сдвиг dx,dy для поворота машины.
@@ -113,12 +163,17 @@ export function driveStep(pos,dir,dt){
  sx/=n;sy/=n;
  const k=(onRoad(pos.x,pos.y)?1:OFFROAD)*CAR_PX*dt;
  const dx=(sx/ISO_W+sy/ISO_H)/2*k,dy=(sy/ISO_H-sx/ISO_W)/2*k;
- for(const[mx,my]of[[dx,dy],[dx,0],[0,dy]]){ // упёрлись в берег или край суши: скользим вдоль препятствия
-  if(!mx&&!my)continue;
-  const x=pos.x+mx,y=pos.y+my;
-  if(canDrive(x,y))return{x,y,d:Math.hypot(mx,my),dx:mx,dy:my};
+ // Substep movement prevents tunnelling through thin obstacles at high speed.
+ const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.22)),stepX=dx/steps,stepY=dy/steps;
+ let x=pos.x,y=pos.y,movedX=0,movedY=0;
+ for(let i=0;i<steps;i++){
+  if(canDrive(x+stepX,y+stepY)){x+=stepX;y+=stepY;movedX+=stepX;movedY+=stepY;continue;}
+  // Wall sliding: keep the unobstructed axis, but never cross the collider.
+  if(canDrive(x+stepX,y)){x+=stepX;movedX+=stepX;}
+  else if(canDrive(x,y+stepY)){y+=stepY;movedY+=stepY;}
+  break;
  }
- return{x:pos.x,y:pos.y,d:0,dx:0,dy:0};
+ return{x,y,d:Math.hypot(movedX,movedY),dx:movedX,dy:movedY};
 }
 // ближайший посёлок и посёлок, в который машина въехала (или null)
 export function locate(x,y){

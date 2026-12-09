@@ -1,74 +1,58 @@
 import {useEffect,useRef,useState} from 'react';
 import Icon from './Icon.jsx';
-import {paintWall} from '../wall.js';
 
 const get=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}};
 const put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
-const R=250,TAU=80; // радиус света (px) и инерция лампы (мс)
+const GLYPHS='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZアイウエオカキクケコサシスセソタチツテト';
 
+// Постоянный фоновый Matrix rain с независимым переключателем.
 export default function Lamp(){
- const [on,setOn]=useState(()=>get('cq-lamp','1')==='1');
- const [theme,setTheme]=useState(()=>document.documentElement.dataset.theme||get('cq-theme','dark'));
- const cv=useRef(null),s=useRef({x:-1,y:-1,tx:-1,ty:-1,a:0,ta:0,raf:0,t:0,text:null,w:0,h:0,dpr:1,on:true,coarse:false,page:'menu'});
- useEffect(()=>{document.documentElement.dataset.theme=theme;put('cq-theme',theme);s.current.repaint?.()},[theme]);
- useEffect(()=>{document.documentElement.classList.toggle('lamp-on',on);put('cq-lamp',on?'1':'0');s.current.on=on;s.current.ta=on?1:0;s.current.kick?.()},[on]);
+ const [on,setOn]=useState(()=>get('cq-matrix','1')==='1');
+ const cv=useRef(null);
  useEffect(()=>{
-  const c=cv.current,ctx=c.getContext('2d'),st=s.current,root=document.documentElement;
-  const mq=matchMedia('(pointer:coarse)');st.coarse=mq.matches;
-  function paintText(){
-   const t=document.createElement('canvas');t.width=c.width;t.height=c.height;
-   const g=t.getContext('2d');
-   g.fillStyle=g.strokeStyle=getComputedStyle(root).getPropertyValue('--uvink').trim()||'#b9acff';
-   paintWall(g,st.w,st.h,st.dpr,st.page);
-   st.text=t;
+  const canvas=cv.current,ctx=canvas.getContext('2d');
+  let w=0,h=0,dpr=1,raf=0,last=0,drops=[];
+  const fontSize=15;
+  function resize(){
+   dpr=Math.min(1.6,window.devicePixelRatio||1);w=window.innerWidth;h=window.innerHeight;
+   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+   canvas.style.width=w+'px';canvas.style.height=h+'px';
+   const cols=Math.ceil(w/fontSize);
+   drops=Array.from({length:cols},()=>({y:Math.random()*-h/fontSize,speed:.09+Math.random()*.19,len:8+Math.floor(Math.random()*17)}));
   }
-  function size(){
-   st.dpr=Math.min(2,devicePixelRatio||1);st.w=innerWidth;st.h=innerHeight;
-   c.width=Math.round(st.w*st.dpr);c.height=Math.round(st.h*st.dpr);paintText();draw();
+  function frame(now){
+   raf=0;if(!on)return;
+   const dt=Math.min(48,now-(last||now));last=now;
+   ctx.clearRect(0,0,canvas.width,canvas.height);
+   ctx.save();ctx.scale(dpr,dpr);
+   ctx.font=`${fontSize}px "JetBrains Mono",ui-monospace,monospace`;ctx.textBaseline='top';
+   for(let i=0;i<drops.length;i++){
+    const p=drops[i];p.y+=p.speed*dt/16.67;
+    if(p.y-p.len>h/fontSize){p.y=-Math.random()*35;p.speed=.09+Math.random()*.19;p.len=8+Math.floor(Math.random()*17)}
+    for(let n=0;n<p.len;n++){
+     const yy=(p.y-n)*fontSize;if(yy<0||yy>h)continue;
+     const ch=GLYPHS[(Math.random()*GLYPHS.length)|0];
+     ctx.globalAlpha=(n===0?.52:.045+(1-n/p.len)*.14);
+     ctx.fillStyle=n===0?'#caffd8':'#45d879';ctx.fillText(ch,i*fontSize,yy);
+    }
+   }
+   ctx.restore();
+   raf=requestAnimationFrame(frame);
   }
-  function draw(){
-   ctx.clearRect(0,0,c.width,c.height);
-   if(!st.text||st.a<.01)return;
-   const d=st.dpr,k=st.page==='menu'||st.page==='rvb'||st.page==='map'?1:.5; // в игровых вкладках свет мягче, чтобы читались таблицы
-   if(st.coarse){ctx.globalAlpha=.1*st.a;ctx.drawImage(st.text,0,0);ctx.globalAlpha=1;return}
-   if(st.x<-R)return;
-   const x=st.x*d,y=st.y*d,r=R*d,x0=Math.max(0,x-r),y0=Math.max(0,y-r),w=Math.min(c.width,x+r)-x0,h=Math.min(c.height,y+r)-y0;
-   if(w<=0||h<=0)return;
-   ctx.save();ctx.globalAlpha=st.a*k;ctx.drawImage(st.text,x0,y0,w,h,x0,y0,w,h);
-   ctx.globalAlpha=1;
-   ctx.globalCompositeOperation='destination-in';
-   const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'rgba(0,0,0,1)');g.addColorStop(.5,'rgba(0,0,0,.92)');g.addColorStop(.8,'rgba(0,0,0,.4)');g.addColorStop(1,'rgba(0,0,0,0)');
-   ctx.fillStyle=g;ctx.fillRect(x0,y0,w,h);ctx.restore();
-  }
-  // свет догоняет курсор с инерцией, поэтому движется плавно, а не прыгает
-  function tick(now){
-   st.raf=0;const dt=Math.min(64,now-(st.t||now));st.t=now;const k=1-Math.exp(-dt/TAU);
-   st.x+=(st.tx-st.x)*k;st.y+=(st.ty-st.y)*k;st.a+=(st.ta-st.a)*(1-Math.exp(-dt/180));
-   root.style.setProperty('--mx',st.x.toFixed(1)+'px');root.style.setProperty('--my',st.y.toFixed(1)+'px');
-   draw();
-   if(Math.abs(st.tx-st.x)>.3||Math.abs(st.ty-st.y)>.3||Math.abs(st.ta-st.a)>.01)st.raf=requestAnimationFrame(tick);else st.t=0;
-  }
-  st.kick=()=>{if(!st.raf)st.raf=requestAnimationFrame(tick)};
-  st.repaint=()=>{if(st.w){paintText();draw()}};
-  // вкладка сменилась: у каждой свой рисунок стены
-  const detect=()=>{const el=document.querySelector('[data-screen]');const p=el?.dataset.screen||'menu';if(p!==st.page){st.page=p;st.repaint()}};
-  const mo=new MutationObserver(detect);mo.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-screen']});
-  const move=e=>{if(e.pointerType==='touch')return;if(st.x<-R){st.x=e.clientX;st.y=e.clientY}st.tx=e.clientX;st.ty=e.clientY;st.ta=st.on?1:0;st.kick()};
-  const leave=()=>{st.ta=0;st.kick()};
-  const enter=()=>{st.ta=st.on?1:0;st.kick()};
-  detect();size();
-  let rt=0;const onResize=()=>{clearTimeout(rt);rt=setTimeout(size,120)};
-  addEventListener('pointermove',move,{passive:true});root.addEventListener('pointerleave',leave);root.addEventListener('pointerenter',enter);addEventListener('resize',onResize);
-  document.fonts?.ready.then(()=>{paintText();draw()}).catch(()=>{});
-  if(st.coarse){st.ta=1;st.kick()}
-  return()=>{mo.disconnect();removeEventListener('pointermove',move);root.removeEventListener('pointerleave',leave);root.removeEventListener('pointerenter',enter);removeEventListener('resize',onResize);cancelAnimationFrame(st.raf);clearTimeout(rt)};
- },[]);
- const dark=theme==='dark';
+  const start=()=>{if(on&&!raf){last=0;raf=requestAnimationFrame(frame)}};
+  const stop=()=>{if(raf)cancelAnimationFrame(raf);raf=0;ctx.clearRect(0,0,canvas.width,canvas.height)};
+  resize();if(on)start();
+  window.addEventListener('resize',resize);
+  document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
+  return()=>{stop();window.removeEventListener('resize',resize)};
+ },[on]);
+ useEffect(()=>{put('cq-matrix',on?'1':'0');document.documentElement.classList.toggle('matrix-off',!on)},[on]);
  return <>
-  <canvas ref={cv} className="wall" aria-hidden="true"/>
-  <div className="dock" role="group" aria-label="Оформление">
-   <button className="sm lampbtn" aria-pressed={on} onClick={()=>setOn(!on)} title="Курсор-лампа проявляет скрытые записи"><Icon n="lamp"/><span className="t">УФ-лампа</span></button>
-   <button className="sm" onClick={()=>setTheme(dark?'light':'dark')} title={dark?'Светлая тема':'Тёмная тема'}><Icon n={dark?'sun':'moon'}/><span className="t">{dark?'День':'Ночь'}</span></button>
+  <canvas ref={cv} className="wall matrix-wall" aria-hidden="true"/>
+  <div className="dock matrix-dock" role="group" aria-label="Эффекты экрана">
+   <button className="sm matrix-toggle" aria-pressed={on} onClick={()=>setOn(v=>!v)} title="Включить или выключить матричный фон">
+    <Icon n="terminal"/><span className="t">MATRIX {on?'ON':'OFF'}</span>
+   </button>
   </div>
  </>;
 }

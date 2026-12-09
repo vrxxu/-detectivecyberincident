@@ -75,7 +75,7 @@ export default function Game({S,dispatch,ai,back='Меню',onMenu,onRestart,onM
  // уведомление висит поверх страницы и само исчезает, поэтому не двигает содержимое
  useEffect(()=>{setHide(false);if(!S.flash)return;const id=setTimeout(()=>setHide(true),4500);return()=>clearTimeout(id)},[S.flash,S.clock]);
  let last='';
- return <div className="app" ref={appRef} data-screen={current}>
+ return <div className="app game-fullscreen" ref={appRef} data-screen={current}>
   <header className="top" ref={topRef}>
    <button className="sm" onClick={onMenu} title="Прогресс дела сохранится, продолжить можно позже">← {back}</button>
    <h1><span className="caseno">Дело № {caseNo(S.p.key)}</span>{C.p.title}<small>{C.p.company}</small></h1>
