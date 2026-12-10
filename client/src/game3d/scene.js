@@ -82,7 +82,7 @@ function house(g,w_,o){
  const wall=col(o.wall),roof=col(o.roof),{x,z,w,d,h}=o;
  g.box(x,.25,z,w,h,d,wall);
  if(o.type==='apt'){
-  g.box(x,.25+h,z,w+.6,.5,d+.6,col(0x7d8389));
+  g.box(x,.25+h,z,w+.6,.5,d+.6,col(0xdce7ef));g.box(x,.25+h+.5,z,w+1.1,.12,d+1.1,col(0xf5f9fc));
   const rows=Math.floor(h/3.3),cols=Math.floor(w/3.4);
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const wx=x-w/2+(c+.5)*w/cols,wy=1.6+r*3.3;
    w_.win(wx,wy,z+d/2,0,1,1.6,1.7);w_.win(wx,wy,z-d/2,0,-1,1.6,1.7)}
@@ -90,7 +90,7 @@ function house(g,w_,o){
   return;
  }
  if(o.type==='shop'){
-  g.box(x,.25+h,z,w+.8,.5,d+.8,roof);
+  g.box(x,.25+h,z,w+.8,.5,d+.8,roof);g.box(x,.25+h+.5,z,w+1.5,.12,d+1.5,col(0xf4f9fc));
   const[dx,dz]=DOORS[o.door];g.box(x+dx*(w/2+.9),.25+3,z+dz*(d/2+.9),dz?w*.6:1.8,.4,dx?d*.6:1.8,shade(roof,1.15));
   g.box(x,.25+h+.5,z,w*.35,1.4,d*.35,shade(wall,.9));
   const n=Math.floor(w/4);for(let i=0;i<n;i++){w_.win(x-w/2+(i+.5)*w/n,1.1,z+d/2,0,1,2.6,2.4);w_.win(x-w/2+(i+.5)*w/n,1.1,z-d/2,0,-1,2.6,2.4)}
@@ -98,6 +98,8 @@ function house(g,w_,o){
  }
  const rh=o.type==='shed'?1.4:2.6;
  g.gable(x,.25+h,z,w,d,rh,roof,wall,o.ridge);
+ // Снежный слой лежит непосредственно на скатах: тот же контур и уклон, небольшой вертикальный отступ.
+ g.gable(x,.25+h+.035,z,w,d,rh+.035,col(0xf4f8fb),col(0xe4edf3),o.ridge);
  if(o.type==='shed')return;
  const[dx,dz]=DOORS[o.door];
  g.box(x+dx*(w/2+.03),.25,z+dz*(d/2+.03),dx?.1:1.3,2.3,dz?.1:1.3,col(0x6b4a33));
@@ -181,6 +183,36 @@ function landmark(g,w_,k,cx,cz,id){
  }
 }
 
+// ---------- достопримечательности населённых пунктов ----------
+function townLandmark(g,x,z,kind){
+ const stone=col(0xd8d4c9),white=col(0xf1eee5),wood=col(0x916b4d),roof=col(0x315c78),gold=col(0xd6a33c),red=col(0xb94d3d),green=col(0x55745b),metal=col(0x9caab2);
+ // Контрастная отдельная площадь с яркой окантовкой делает ориентир заметным издалека.
+ const accent=kind==='sun'?gold:kind==='barsova'?green:kind==='oil-town'?red:kind==='whiteyar'?roof:kind==='lyantor'?gold:kind==='lokosovo'?red:kind==='sortym'?green:wood;
+ g.box(x,.26,z,39,.08,39,stone);
+ g.box(x,.34,z-17,36,.16,1.1,accent);g.box(x,.34,z+17,36,.16,1.1,accent);
+ g.box(x-17,.34,z,1.1,.16,34,accent);g.box(x+17,.34,z,1.1,.16,34,accent);
+ const church=(cx,cz,scale=1)=>{g.box(cx,.25,cz,10*scale,8*scale,8*scale,white);g.cone(cx,8.2*scale,cz,5.8*scale,5*scale,roof,8);g.cyl(cx,13*scale,cz,.35*scale,3*scale,gold,6);g.box(cx,15*scale,cz,.35*scale,2.4*scale,.35*scale,gold);g.box(cx,16*scale,cz,1.8*scale,.28*scale,.28*scale,gold);g.box(cx+7*scale,.25,cz+1,3*scale,12*scale,3*scale,white);g.cone(cx+7*scale,12.2*scale,cz+1,2.5*scale,4*scale,roof,7)};
+ if(kind==='sun'){
+  g.box(x,.25,z,2,12,2,red);g.box(x,12.2,z,12,1.1,1.2,gold);g.cyl(x,18,z,.35,8,gold,10);for(let i=0;i<12;i++){const a=i*Math.PI/6;g.box(x+Math.cos(a)*5,18+Math.sin(a)*5,z,.65,2.1,.65,gold)}church(x+11,z+5,.85);g.box(x-11,.25,z,12,.5,8,stone);
+ }else if(kind==='barsova'){
+  // музейный павильон, настил и высокий береговой уступ
+  g.box(x,.25,z,17,5,12,wood);g.box(x,5.3,z,18,.5,13,roof);g.box(x,.4,z+9,20,.25,3,wood);for(let i=0;i<5;i++)g.cyl(x-8+i*4,.3,z+11,.16,1.4,wood,6);g.box(x+11,2,z-3,1,4,1,stone);g.cone(x+11,4.2,z-3,1.5,2,green,7);g.box(x-11,.2,z-7,14,.4,9,col(0x8c9da4));
+ }else if(kind==='oil-town'){
+  g.box(x,.25,z,13,7,10,white);g.cone(x,7.3,z,7,4,roof,8);g.cyl(x,12,z,.25,3,gold,6);g.box(x+11,.25,z,12,.5,8,stone);g.cyl(x+11,1,z,1.2,6,metal,12);g.cyl(x+11,7,z,1.8,.5,red,12);g.box(x-11,.25,z+9,13,1,1,green);
+ }else if(kind==='whiteyar'){
+  church(x,z,.95);g.box(x-11,.25,z+13,14,.4,10,stone);g.cyl(x-11,1,z+13,1.4,5,red,12);g.box(x-11,6,z+13,5,.5,.5,gold);g.box(x+11,.25,z+13,14,.3,7,col(0x78949d));
+ }else if(kind==='lyantor'){
+  // Спиральная нефтяная стела с зеркальными шарами и этно-павильон
+  g.cyl(x,.25,z,.55,13,metal,10);for(let i=0;i<5;i++){const a=i*1.1,r=3+i*1.1;g.cyl(x+Math.cos(a)*r,2+i*2.1,z+Math.sin(a)*r,.28,4,red,8)}for(let i=0;i<3;i++)g.cyl(x-10+i*4,2,z+9,.9,1.8,metal,12);g.box(x+11,.25,z,12,4,9,wood);g.cone(x+11,4.3,z,6,3,roof,7);
+ }else if(kind==='lokosovo'){
+  church(x,z,.8);g.box(x-11,.25,z+11,14,.5,9,stone);g.cyl(x-11,1,z+11,1.1,4,red,10);g.box(x+11,.25,z+11,14,.3,5,col(0x78949d));g.cyl(x+11,1,z+11,.2,2,wood,6);
+ }else if(kind==='sortym'){
+  g.box(x,.25,z,9,9,8,wood);g.cone(x,9.3,z,6,4,roof,8);g.cyl(x,13.4,z,.3,2,gold,6);g.box(x+11,.25,z,14,.5,8,stone);for(let i=0;i<3;i++){g.cyl(x+8+i*4,.25,z+10,1,7,metal,10);g.cyl(x+8+i*4,7.4,z+10,1.1,.5,red,10)}
+ }else if(kind==='ugut'){
+  g.box(x,.25,z,12,5,10,wood);g.gable(x,5.3,z,12,10,3.8,roof,wood,0);for(let i=0;i<3;i++){g.cyl(x-7+i*7,.25,z+11,.28,5,wood,6);g.box(x-7+i*7,4,z+11,5,.35,5,wood)}g.box(x+11,.25,z+10,14,.3,5,col(0x78949d));g.cyl(x+11,1,z+10,.18,2,wood,6);
+ }
+}
+
 // ---------- текст-метка над зданием ----------
 function labelTex(text,sub,color){
  const c=document.createElement('canvas');c.width=512;c.height=170;const x=c.getContext('2d');
@@ -198,12 +230,12 @@ export function buildScene(W,opts={}){
  const scene=new THREE.Scene();
  const refs={};
  // освещение
- refs.hemi=new THREE.HemisphereLight(0xdcecff,0x72904f,2.1);scene.add(refs.hemi);
- refs.sun=new THREE.DirectionalLight(0xfff0d2,2.9);refs.sun.castShadow=true;
+ refs.hemi=new THREE.HemisphereLight(0xeaf5ff,0x9aafc1,2.25);scene.add(refs.hemi);
+ refs.sun=new THREE.DirectionalLight(0xe8f3ff,2.75);refs.sun.castShadow=true;
  const sc=refs.sun.shadow.camera;sc.left=-120;sc.right=120;sc.top=120;sc.bottom=-120;sc.near=10;sc.far=420;
  refs.sun.shadow.mapSize.set(opts.shadow||2048,opts.shadow||2048);refs.sun.shadow.bias=-.0006;refs.sun.shadow.normalBias=.5;
  scene.add(refs.sun,refs.sun.target);
- scene.fog=new THREE.Fog(0xcfe6f7,260,980);scene.background=new THREE.Color(0xcfe6f7);
+ scene.fog=new THREE.Fog(0xdcebf5,235,880);scene.background=new THREE.Color(0xdcebf5);
 
  // У процедурной геометрии часть граней имеет неодинаковый порядок вершин.
  // DoubleSide не даёт фасадам, склонам и кронам исчезать при смене ракурса.
@@ -213,18 +245,20 @@ export function buildScene(W,opts={}){
  // суша со скалистым краем и море
  const sh=new THREE.Shape();W.land.forEach(([x,z],i)=>i?sh.lineTo(x,-z):sh.moveTo(x,-z));
  const lg=new THREE.ExtrudeGeometry(sh,{depth:22,bevelEnabled:false});lg.rotateX(-Math.PI/2);lg.translate(0,-22,0);
- const gt=document.createElement('canvas');gt.width=gt.height=256;const gx=gt.getContext('2d');gx.fillStyle='#86c24f';gx.fillRect(0,0,256,256);
+ const gt=document.createElement('canvas');gt.width=gt.height=256;const gx=gt.getContext('2d');gx.fillStyle='#e8f1f7';gx.fillRect(0,0,256,256);
  let seed=7;const rr=()=>(seed=(seed*16807)%2147483647)/2147483647;
- for(let i=0;i<260;i++){gx.fillStyle=`rgba(${rr()<.5?'110,170,60':'150,205,90'},.22)`;const s=10+rr()*46;gx.beginPath();gx.ellipse(rr()*256,rr()*256,s,s*.6,rr()*3,0,7);gx.fill()}
+ for(let i=0;i<260;i++){gx.fillStyle=`rgba(${rr()<.5?'255,255,255':'174,205,224'},.24)`;const s=10+rr()*46;gx.beginPath();gx.ellipse(rr()*256,rr()*256,s,s*.6,rr()*3,0,7);gx.fill()}
  const gtex=new THREE.CanvasTexture(gt);gtex.wrapS=gtex.wrapT=THREE.RepeatWrapping;gtex.colorSpace=THREE.SRGBColorSpace;gtex.anisotropy=4;gtex.repeat.set(1/110,1/110);
- const ground=new THREE.Mesh(lg,[new THREE.MeshLambertMaterial({map:gtex,side:THREE.DoubleSide}),new THREE.MeshLambertMaterial({color:0xa66d46,side:THREE.DoubleSide})]);ground.receiveShadow=true;scene.add(ground);
+ const ground=new THREE.Mesh(lg,[new THREE.MeshLambertMaterial({map:gtex,side:THREE.DoubleSide}),new THREE.MeshLambertMaterial({color:0x9aafc1,side:THREE.DoubleSide})]);ground.receiveShadow=true;scene.add(ground);
  refs.groundMat=ground.material[0];
- const sea=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000),new THREE.MeshLambertMaterial({color:0x3f95d8}));sea.rotation.x=-Math.PI/2;sea.position.set(1100,-12,770);scene.add(sea);refs.sea=sea;
+ const sea=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000),new THREE.MeshLambertMaterial({color:0xb8d9ec}));sea.rotation.x=-Math.PI/2;sea.position.set(1100,-12,770);scene.add(sea);refs.sea=sea;
 
  // дороги, река, мосты
  const road=new B(),line=new B(),river=new B(),banks=new B();
- const ASPH=col(0x3d434b),SHOULD=col(0x9b9788),WHITE=col(0xf4efe0),YEL=col(0xf0c64a);
- banks.ribbon(W.river,RIVER_W+12,.03,col(0xe3d3a0));river.ribbon(W.river,RIVER_W,.05,col(0x4ea6ea));
+ const ASPH=col(0x465564),SHOULD=col(0xe7f0f6),WHITE=col(0xf8fcff),YEL=col(0xdce9f2);
+ banks.ribbon(W.river,RIVER_W+18,.035,col(0xf5fbff));banks.ribbon(W.river,RIVER_W+5,.045,col(0xc8dce9));river.ribbon(W.river,RIVER_W,.065,col(0xb9e3f2));
+ // Холодные прожилки и длинные трещины под поверхностью замёрзшей реки.
+ const ice=new B();for(let i=8;i<W.river.length-8;i+=19){const a=W.river[i],b=W.river[Math.min(W.river.length-1,i+5)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l;const pts=[[a[0]-nx*7,a[1]-nz*7],[a[0]+dx*.35+nx*1,a[1]+dz*.35+nz*1],[a[0]+dx*.7-nx*4,a[1]+dz*.7-nz*4],[b[0]+nx*6,b[1]+nz*6]];ice.ribbon(pts,.22,.105,col(0xeafaff));} 
  for(const h of W.hw){
   road.ribbon(h.pts,HWAY_W+2.4,.04,SHOULD);road.ribbon(h.pts,HWAY_W,.07,ASPH);
   const L=[],R=[];for(let i=0;i<h.pts.length;i++){const a=h.pts[Math.max(0,i-1)],b=h.pts[Math.min(h.pts.length-1,i+1)];let dx=b[0]-a[0],dz=b[1]-a[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;L.push([h.pts[i][0]-dz*(HWAY_W/2-.7),h.pts[i][1]+dx*(HWAY_W/2-.7)]);R.push([h.pts[i][0]+dz*(HWAY_W/2-.7),h.pts[i][1]-dx*(HWAY_W/2-.7)])}
@@ -419,32 +453,36 @@ export function buildScene(W,opts={}){
   if(dx)line.flat(px-1.9,pz+k*1.35-.38,px+1.9,pz+k*1.35+.38,.09,WHITE);else line.flat(px+k*1.35-.38,pz-1.9,px+k*1.35+.38,pz+1.9,.09,WHITE);
  }
  const rm=(g,mat)=>{const m=new THREE.Mesh(g.geo(),mat);m.receiveShadow=true;scene.add(m);return m};
- rm(banks,lam({polygonOffset:true,polygonOffsetFactor:-1}));
+ rm(banks,lam({polygonOffset:true,polygonOffsetFactor:-1}));rm(ice,lam({polygonOffset:true,polygonOffsetFactor:-3}));
  refs.water=rm(river,new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-2}));
  rm(road,lam({polygonOffset:true,polygonOffsetFactor:-3}));rm(line,lam({polygonOffset:true,polygonOffsetFactor:-4}));
 
  // кварталы, газоны, заборы, здания
  const G=new B(),Wn=new B(),Lh=new B();
- const pav=col(0xc9c5b9);
- const lawns=[0x8dcb5a,0x86c556,0x93cf62];
+ const pav=col(0xdce7ef);
+ const lawns=[0xdce8f0,0xe8f1f7,0xd3e2ed];
  W.blocks.forEach((b,i)=>{G.box(b.x,0,b.z,b.s,.25,b.s,pav);G.box(b.x,.25,b.z,b.s-4,.06,b.s-4,col(lawns[i%3]))});
  for(const p of W.parks){G.cyl(p.x,.3,p.z,3.4,.7,col(0xd8d2c4),14);G.cyl(p.x,.9,p.z,2.7,.15,col(0x4ea6ea),14);G.cyl(p.x,.9,p.z,.5,2.4,col(0xe9e4d6),8);G.box(p.x,.3,p.z,2,.05,36,col(0xd9d0b8));G.box(p.x,.3,p.z,36,.05,2,col(0xd9d0b8))}
  for(const f of W.fences)G.box(f.x,.3,f.z,f.w,1.1,f.d,col(f.c));
  for(const b of W.buildings)house(G,Wn,b);
  for(const g of Object.values(W.goals))landmark(G,Wn,g.kind,g.bx,g.bz,g.id);
+ const sights=new B();for(const p of W.sights||[])townLandmark(sights,p.x,p.z,p.kind);
  for(const c of W.parked){const k=col(c.c),w=c.h?4.4:2.1,d=c.h?2.1:4.4;G.box(c.x,.3,c.z,w,.9,d,k);G.box(c.x,1.2,c.z,c.h?2.3:1.8,.75,c.h?1.8:2.3,[.16,.2,.26]);G.box(c.x,1.95,c.z,c.h?2.1:1.6,.1,c.h?1.6:2.1,k)}
  for(const l of W.lamps){G.cyl(l.x,.3,l.z,.14,6.2,col(0x555d65),6);Lh.box(l.x,6.3,l.z,.9,.3,.9,[1,1,1])}
+ add(sights.geo(),lam());
  refs.cityMesh=add(G.geo(),lam());
  refs.winMat=new THREE.MeshBasicMaterial({vertexColors:true,color:0x9ec9ee,polygonOffset:true,polygonOffsetFactor:-2,side:THREE.DoubleSide});scene.add(new THREE.Mesh(Wn.geo(),refs.winMat));
  refs.lampMat=new THREE.MeshBasicMaterial({vertexColors:true,color:0xdfe6ea,side:THREE.DoubleSide});scene.add(new THREE.Mesh(Lh.geo(),refs.lampMat));
 
  // деревья: хвойные и лиственные, по экземплярам
  const pine=new B(),leaf=new B();
- pine.cyl(0,0,0,.35,1.8,col(0x7a5a3a),5);pine.cone(0,1.6,0,2.2,3.2,col(0x2f7a3b),7);pine.cone(0,3.6,0,1.7,3,col(0x38893f),7);pine.cone(0,5.4,0,1.15,2.8,col(0x43984a),7);
- leaf.cyl(0,0,0,.4,2.4,col(0x7a5a3a),5);leaf.cyl(0,2.2,0,2.2,0.1,col(0x58a84a),7,1.2);leaf.cyl(0,2.3,0,2.5,2.4,col(0x5cb14d),7,1.5);leaf.cone(0,4.6,0,1.6,1.6,col(0x6cc25a),7);
+ pine.cyl(0,0,0,.35,1.8,col(0x665b52),5);pine.cone(0,1.6,0,2.35,3.2,col(0x527b83),7);pine.cone(0,3.6,0,1.85,3,col(0x638d98),7);pine.cone(0,5.4,0,1.25,2.8,col(0x789eaa),7);
+ // Белые снежные шапки на каждом ярусе хвои.
+ pine.cone(0,2.05,0,2.05,2.8,col(0xf4f9fc),7);pine.cone(0,4.05,0,1.62,2.55,col(0xf8fcff),7);pine.cone(0,5.85,0,1.08,2.3,col(0xffffff),7);
+ leaf.cyl(0,0,0,.4,2.4,col(0x665b52),5);leaf.cyl(0,2.2,0,2.2,.1,col(0xf3f8fc),7,1.2);leaf.cyl(0,2.3,0,2.5,2.4,col(0xe8f1f7),7,1.5);leaf.cone(0,4.6,0,1.6,1.6,col(0xf8fbff),7);
  const pines=W.trees.filter(t=>t.tint<.62),leafs=W.trees.filter(t=>t.tint>=.62);
  const inst=(geo,list)=>{const m=new THREE.InstancedMesh(geo,lam(),Math.max(1,list.length));m.castShadow=true;m.receiveShadow=true;const o=new THREE.Object3D(),c=new THREE.Color();
-  list.forEach((t,i)=>{o.position.set(t.x,.1,t.z);o.rotation.y=t.tint*40;o.scale.setScalar(t.s*(1.05+t.tint*.25));o.updateMatrix();m.setMatrixAt(i,o.matrix);c.setHSL(.27+(t.tint-.5)*.06,.2,.86+t.tint*.18);m.setColorAt(i,c)});
+  list.forEach((t,i)=>{o.position.set(t.x,.1,t.z);o.rotation.y=t.tint*40;o.scale.setScalar(t.s*(1.05+t.tint*.25));o.updateMatrix();m.setMatrixAt(i,o.matrix);c.setHSL(.55+(t.tint-.5)*.025,.16,.91+t.tint*.06);m.setColorAt(i,c)});
   m.count=list.length;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;m.frustumCulled=false;scene.add(m)};
  inst(pine.geo(),pines);inst(leaf.geo(),leafs);
 
@@ -562,10 +600,10 @@ export function buildScene(W,opts={}){
  refs.setNight=(n)=>{
   const sky=n?0x0b1626:0xcfe6f7;
   scene.background.setHex(sky);scene.fog.color.setHex(sky);scene.fog.near=n?120:260;scene.fog.far=n?620:980;
-  refs.hemi.color.setHex(n?0x5d7fb8:0xdcecff);refs.hemi.groundColor.setHex(n?0x1a2433:0x72904f);refs.hemi.intensity=n?.95:2.1;
+  refs.hemi.color.setHex(n?0x5d7fb8:0xdcecff);refs.hemi.groundColor.setHex(n?0x1a2433:0x9aafc1);refs.hemi.intensity=n?.95:2.1;
   refs.sun.color.setHex(n?0x7f9ee0:0xfff0d2);refs.sun.intensity=n?.9:2.9;
   refs.winMat.color.setHex(n?0xffd27a:0x9ec9ee);refs.lampMat.color.setHex(n?0xfff0b0:0xdfe6ea);refs.tailMat.color.setHex(n?0xff2a1a:0x8a1a14);
-  refs.sea.material.color.setHex(n?0x10304f:0x3f95d8);
+  refs.sea.material.color.setHex(n?0x17334a:0xb8d9ec);
   for(const s of refs.head)s.intensity=n?70:0;
   refs.night=n;
  };

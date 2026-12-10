@@ -88,7 +88,7 @@ export default function Game({S,dispatch,ai,back='Меню',onMenu,onRestart,onM
   </header>
   <nav className="rail" aria-label="Инструменты">
    {tabs.map(([k,t,h,,g,ic])=>{const head=g!==last?<div className="grp" key={'g'+g}>{g}</div>:null;last=g;
-    return <React.Fragment key={k}>{head}{k==='story'&&<button className="map-nav" type="button" data-map-nav onClick={onMap}><Icon n="map"/><b>Карта района <span className="map-arrow" aria-hidden="true">↗</span></b><small>Осмотреть места и связи по делу</small></button>}<button data-tab={k} aria-current={current===k} onClick={()=>go(k)}><Icon n={ic}/><b>{t}{count[k]?<span className="cnt">{count[k]}</span>:null}</b><small>{h}</small></button></React.Fragment>})}
+    return <React.Fragment key={k}>{head}{k==='story'&&<button className="rail-map-return" type="button" data-map-nav aria-label="Вернуться на карту района" title="Вернуться на карту района" onClick={onMap}><Icon n="map"/><b>Карта района <span className="map-arrow" aria-hidden="true">↗</span></b></button>}<button data-tab={k} aria-current={current===k} onClick={()=>go(k)}><Icon n={ic}/><b>{t}{count[k]?<span className="cnt">{count[k]}</span>:null}</b><small>{h}</small></button></React.Fragment>})}
   </nav>
   <main className="main">
    {step&&<div className="next"><p><b>Что делать дальше</b>{step.text}</p><button className="pri sm" style={{visibility:current===step.to?'hidden':'visible'}} tabIndex={current===step.to?-1:0} onClick={()=>go(step.to)}>{step.cta}</button></div>}

@@ -2373,3 +2373,193 @@ body:has(.game-map-screen) main { height:100dvh; min-height:0; overflow:hidden; 
 .game-map-screen .game-hud-dock.is-open{bottom:54px!important}
 .game-map-screen .mapwrap .legend{bottom:18px!important;max-width:330px!important;opacity:.72!important}
 @media(max-width:700px){.game-map-screen .game-hud-dock{width:calc(100vw - 20px)!important;bottom:8px!important}.game-map-screen .game-hud-dock .game-map-hud{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto minmax(0,1fr)!important;max-height:48vh!important}.game-map-screen .game-hud-dock .mcard{grid-column:1!important;grid-row:1!important;max-height:17vh!important}.game-map-screen .game-hud-dock .lh{grid-column:1!important;grid-row:2!important}.game-map-screen .game-hud-dock .storyprogress{grid-column:1!important;grid-row:3!important}.game-map-screen .game-hud-dock .mlist{grid-column:1!important;grid-row:4!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}.game-map-screen .game-hud-dock.is-open{bottom:42px!important}.game-map-screen .game-hud-hide,.game-map-screen .game-hud-reopen{right:10px!important;bottom:10px!important}}
+
+
+/* UX fixes: keep the dossier scrollable, keep driving hints below the title bar,
+   and lift the investigation mascot clear of the bottom navigation. */
+.game-map-screen .game-hud-dock .game-map-hud {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(107,232,158,.55) rgba(3,15,8,.35) !important;
+}
+.game-map-screen .game-hud-dock .game-map-hud .mcard {
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  scrollbar-width: thin !important;
+}
+.game-map-screen .maphud .keys,
+.game-map-screen .maphud .enter {
+  top: 112px !important;
+}
+.app.game-fullscreen .mascot {
+  bottom: calc(86px + env(safe-area-inset-bottom, 0px)) !important;
+  z-index: 45 !important;
+}
+.app.game-fullscreen .mascot .bubble {
+  max-height: min(48vh, 420px) !important;
+}
+@media (max-width: 700px) {
+  .game-map-screen .maphud .keys,
+  .game-map-screen .maphud .enter { top: 96px !important; }
+  .app.game-fullscreen .mascot {
+    bottom: calc(104px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 10px !important;
+    max-width: min(310px, calc(100vw - 20px)) !important;
+  }
+  .app.game-fullscreen .mascot .bubble {
+    max-height: 38vh !important;
+  }
+}
+
+
+/* FINAL HUD/layout corrections */
+.game-map-screen .game-hud-dock .game-map-hud {
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;
+  height:min(66vh,590px)!important;max-height:min(66vh,590px)!important;min-height:0!important;
+  overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch!important;
+}
+.game-map-screen .game-hud-dock .game-map-hud .mcard {flex:0 0 auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
+.game-map-screen .game-hud-dock .game-map-hud .mlist {flex:0 0 auto!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.game-map-screen .game-hud-reopen {top:112px!important;bottom:auto!important;right:16px!important;z-index:90!important;width:auto!important;min-width:62px!important;height:34px!important;border-radius:5px!important;padding:0 12px!important;background:rgba(3,14,8,.94)!important;border:1px solid rgba(107,232,158,.55)!important;box-shadow:0 3px 14px #0009!important}
+.game-map-screen .game-hud-hide {z-index:90!important}
+.game-map-screen .maphud .keys,.game-map-screen .maphud .enter {top:116px!important;z-index:35!important}
+.app.game-fullscreen .mascot {bottom:calc(132px + env(safe-area-inset-bottom,0px))!important;z-index:120!important}
+.app.game-fullscreen .mascot .bubble {max-height:min(52vh,460px)!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+.app.game-fullscreen .top .stats {display:grid!important;grid-template-columns:minmax(105px,.8fr) minmax(125px,.95fr) minmax(240px,1.8fr) auto!important;gap:0!important;align-items:stretch!important;min-width:0!important}
+.app.game-fullscreen .top .stats>.stat {min-width:0!important;padding:2px 12px!important;border-left:1px solid rgba(107,232,158,.25)!important;border-right:0!important;box-sizing:border-box!important}
+.app.game-fullscreen .top .stats>.stat:first-child {border-left:0!important;padding-left:0!important}
+.app.game-fullscreen .top .stats>.stat span {display:block!important;line-height:1.25!important;white-space:normal!important}
+.app.game-fullscreen .top .stats>.stat .line {display:flex!important;align-items:center!important;gap:9px!important;min-width:0!important}
+.app.game-fullscreen .top .stats>.stat .meter {min-width:40px!important;flex:1 1 auto!important}
+.top-map-return {display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;gap:8px!important;min-height:38px!important;padding:7px 12px!important;border:1px solid rgba(107,232,158,.55)!important;border-radius:6px!important;background:rgba(10,38,21,.92)!important;color:#9af0b2!important;font:700 11px var(--mono)!important;white-space:nowrap!important;box-shadow:0 2px 12px rgba(0,0,0,.2)!important}
+.top-map-return .ic {width:17px!important;height:17px!important}.top-map-return b {font-size:15px!important}.top-map-return:hover {background:#5ce68a!important;color:#06140c!important}
+@media(max-width:900px){
+ .game-map-screen .game-hud-reopen{top:94px!important;right:10px!important}
+ .game-map-screen .maphud .keys,.game-map-screen .maphud .enter{top:98px!important}
+ .app.game-fullscreen .mascot{bottom:calc(148px + env(safe-area-inset-bottom,0px))!important;right:10px!important}
+ .app.game-fullscreen .top .stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;row-gap:8px!important}
+ .app.game-fullscreen .top .stats>.stat:nth-child(3){grid-column:1/-1!important;border-left:0!important;padding-left:0!important}
+ .app.game-fullscreen .top .stats>button{grid-column:1/-1!important}
+}
+@media(max-width:520px){
+ .top-map-return{min-height:34px!important;padding:6px 8px!important;font-size:9px!important}.top-map-return b{display:none!important}
+ .game-map-screen .game-hud-dock .game-map-hud{height:min(58vh,500px)!important;max-height:min(58vh,500px)!important}
+ .game-map-screen .game-hud-dock .game-map-hud .mlist{grid-template-columns:minmax(0,1fr)!important}
+}
+
+
+/* Corrected: map shortcut occupies its original slot immediately before Story,
+   and uses the exact same sizing/visual treatment as the other rail items. */
+.app.game-fullscreen .rail .rail-map-return {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 90px !important;
+    min-height: 38px !important;
+    height: auto !important;
+
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    gap: 7px !important;
+    margin: 0 !important;
+    padding: 8px 12px !important;
+
+    border: 1px solid rgba(107,232,158,.2) !important;
+    border-radius: 2px !important;
+    background: rgba(8,29,16,.68) !important;
+    color: #9acbaa !important;
+}
+
+.app.game-fullscreen .rail .rail-map-return .ic {
+  grid-row: 1 / span 2 !important;
+  width: 20px !important;
+  height: 20px !important;
+  color: var(--mut) !important;
+}
+.app.game-fullscreen .rail .rail-map-return b {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 7px !important;
+  color: inherit !important;
+  font: 600 10px var(--mono) !important;
+  letter-spacing: .045em !important;
+}
+.app.game-fullscreen .rail .rail-map-return:hover {
+  background: var(--panel) !important;
+  border-color: var(--line) !important;
+  box-shadow: none !important;
+}
+.app.game-fullscreen .rail .rail-map-return:hover .ic,
+.app.game-fullscreen .rail .rail-map-return:hover b { color: var(--acc) !important; }
+
+/* Mascot remains at the bottom beside Matrix; both controls have matching width. */
+.app.game-fullscreen .mascot {
+    position: fixed !important;
+    right: 14px !important;
+    bottom: calc(60px + env(safe-area-inset-bottom, 0px)) !important;
+    left: auto !important;
+    z-index: 1300 !important;
+    align-items: flex-end !important;
+}
+
+/* Кнопка маскота — одинаковая ширина с Matrix */
+.app.game-fullscreen .mascot > button {
+    width: 132px !important;
+    min-width: 132px !important;
+    max-width: 132px !important;
+    min-height: 36px !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    border-radius: 2px !important;
+}
+
+/* Matrix — отдельная кнопка в правом нижнем углу */
+.matrix-dock {
+    right: 14px !important;
+    left: auto !important;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+    z-index: 1200 !important;
+}
+
+.matrix-dock .matrix-toggle {
+    width: 132px !important;
+    min-width: 132px !important;
+    max-width: 132px !important;
+    min-height: 36px !important;
+    height: 36px !important;
+    box-sizing: border-box !important;
+}
+
+/* Мобильная версия */
+@media (max-width: 700px) {
+    .app.game-fullscreen .mascot {
+        right: 14px !important;
+        bottom: calc(56px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+
+    .app.game-fullscreen .mascot > button,
+    .matrix-dock .matrix-toggle {
+        width: 120px !important;
+        min-width: 120px !important;
+        max-width: 120px !important;
+        height: 34px !important;
+        min-height: 34px !important;
+    }
+}
+
+/* Winter map skin: icy world, while the original cyber-green legend design is preserved. */
+.mapwrap{background:#c9deeb !important;border-color:#a9c5d7 !important;box-shadow:0 22px 60px rgba(37,76,103,.22) !important}
+.mapwrap .legend{border-radius:0 !important;border:1px solid rgba(107,232,158,.45) !important;background:rgba(4,17,9,.94) !important;color:#8ee8a8 !important;box-shadow:0 0 18px rgba(30,150,70,.14) !important;backdrop-filter:blur(8px)}
+.mapwrap .legend .lnote{color:#619571 !important}
+.mapwrap .legend .lg{box-shadow:0 0 8px rgba(92,230,138,.18)}
+.mapstage .maphud .keys,.mapstage .maphud .enter.off span{color:#eaf8ff !important;background:rgba(24,48,67,.91) !important;border:1px solid rgba(183,224,246,.45) !important;border-radius:12px !important;box-shadow:0 8px 24px rgba(28,63,88,.2) !important}
+.mapstage .maphud .keys small{color:#b4d4e6 !important}
+.mapstage .maphud .pb{color:#e9f8ff !important;background:rgba(24,48,67,.9) !important;border:1px solid rgba(183,224,246,.55) !important;box-shadow:0 5px 16px rgba(28,63,88,.25) !important}
+.mapstage .maphud .pb:active{color:#183044 !important;background:#c9efff !important}

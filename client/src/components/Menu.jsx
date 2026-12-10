@@ -54,7 +54,7 @@ export default function Menu({ai,onStart,onResume,onRvb,onMap}){
    </h1>
    <p className="lead">Ночью сработала тревога. Прочтите журналы, разберите следы в терминале, докажите каждую ступень атаки уликой и вынесите вердикт. Все компании, домены и адреса вымышлены.</p>
    <div className="row">
-    <button className="pri big start" data-start onClick={onMap}>Начать</button>
+    <button className="pri big start" data-start onClick={onMap} aria-label="Перейти к карте расследований">Открыть карту расследований</button>
     {resume&&<button className="big" onClick={()=>onResume(saved)}>Продолжить «{saved.p.title}»</button>}
    </div>
    <p className="startnote">Откроется карта района. Ведите машину клавишами <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> и заезжайте в посёлки с красными отметками: там ждёт расследование.</p>

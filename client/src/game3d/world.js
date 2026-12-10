@@ -56,10 +56,10 @@ export const LM={
  mast:{parts:[['b',0,0,5,5],['b',9,7,8,5]]}
 };
 
-const WALLS=[0xf2e6c9,0xe8d5b0,0xf5f0e6,0xd9c7a3,0xc9e0d8,0xe7c7b4,0xbfd5e6,0xf0d9b5];
-const ROOFS=[0xa94438,0x8d3a30,0x5b6670,0x394a56,0x2f8f9d,0xb5612f,0x6b4b3a,0xc0564a];
-const APT=[0xd7d2c8,0xc3ccd6,0xe6d9bf,0xb9c6c0,0xcfc3b4];
-const CARS=[0xd9473f,0x3b7dd8,0xf0b429,0xeeeeee,0x2f3a44,0x3a9d6a];
+const WALLS=[0xe8edf1,0xd5e1e9,0xf5f7f8,0xc8d8e2,0xd9e6e9,0xe3dfe0,0xbfd5e6,0xe6edf2];
+const ROOFS=[0x8798a8,0x71879a,0x657887,0x526777,0x7898a8,0x8b9ca9,0x687987,0x91a4b2];
+const APT=[0xdce5eb,0xc3d2dd,0xe7edf1,0xb9cbd5,0xcbd8e0];
+const CARS=[0xb94f50,0x3b7195,0xc49b55,0xe9eff3,0x354858,0x628b91];
 
 let cache=null;
 export const getWorld=()=>cache||(cache=buildWorld());
@@ -68,7 +68,7 @@ export function buildWorld(){
  const rnd=rngOf(20261208),pick=a=>a[Math.floor(rnd()*a.length)];
  const land=LAND.map(([x,y])=>[x*S,y*S]);
  const river=resample(spline(RIVER.map(([x,y])=>[x*S,y*S]),6),12);
- const W={S,land,river,towns:[],hw:[],bridges:[],goals:{},obstacles:[],buildings:[],fences:[],trees:[],parked:[],lamps:[],parks:[],streets:[],blocks:[],cross:[]};
+ const W={S,land,river,towns:[],hw:[],bridges:[],goals:{},sights:[],obstacles:[],buildings:[],fences:[],trees:[],parked:[],lamps:[],parks:[],streets:[],blocks:[],cross:[]};
  const xs=land.map(p=>p[0]),zs=land.map(p=>p[1]);
  W.bounds={x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs)};
 
@@ -142,6 +142,7 @@ export function buildWorld(){
 
  // ----- города: улицы, кварталы, участки -----
  const mkLot=(t,bx,bz,li,lj)=>({x:bx+2+li*20+10,z:bz+2+lj*20+10});
+ const sightKinds={sol:'sun',bar:'barsova',fed:'oil-town',bya:'whiteyar',lya:'lyantor',lok:'lokosovo',niz:'sortym',ugu:'ugut'};
  for(const t of W.towns){
   const sx=i=>t.x0+STREET/2+i*PITCH,sz=j=>t.z0+STREET/2+j*PITCH;
   t.sx=sx;t.sz=sz;
@@ -156,9 +157,27 @@ export function buildWorld(){
   for(let i=0;i<t.cols;i++)for(let j=0;j<t.rows;j++){const bx=t.x0+STREET+i*PITCH,bz=t.z0+STREET+j*PITCH,d=hyp(bx+BLOCK/2-t.cx,bz+BLOCK/2-t.cz);if(d<bd){bd=d;best={i,j}}}
   const special=t.hub||t.mission;
   let park=null;if(!special&&t.cols*t.rows>=6){park={i:(best.i+1)%t.cols,j:(best.j+1)%t.rows}}
+  // Выделяем отдельный квартал под достопримечательность. Он не содержит домов,
+  // заборов и деревьев: крупная модель целиком помещается на земле и не заходит на улицы.
+  const sightCandidates=[];
+  for(let i=0;i<t.cols;i++)for(let j=0;j<t.rows;j++){
+   if(special&&i===best.i&&j===best.j)continue;
+   if(park&&i===park.i&&j===park.j)continue;
+   const bx=t.x0+STREET+i*PITCH,bz=t.z0+STREET+j*PITCH,cx=bx+BLOCK/2,cz=bz+BLOCK/2;
+   const score=special?hyp(cx-(t.x0+STREET+best.i*PITCH+BLOCK/2),cz-(t.z0+STREET+best.j*PITCH+BLOCK/2)):-hyp(cx-t.cx,cz-t.cz);
+   sightCandidates.push({i,j,bx,bz,cx,cz,score});
+  }
+  sightCandidates.sort((a,b)=>b.score-a.score);
+  const sightBlock=sightCandidates[0]||null;
   for(let i=0;i<t.cols;i++)for(let j=0;j<t.rows;j++){
    const bx=t.x0+STREET+i*PITCH,bz=t.z0+STREET+j*PITCH,cx=bx+BLOCK/2,cz=bz+BLOCK/2;
    W.blocks.push({x:cx,z:cz,s:BLOCK,t:t.id});
+   if(sightKinds[t.id]&&sightBlock&&i===sightBlock.i&&j===sightBlock.j){
+    W.sights.push({id:t.id,name:t.name,kind:sightKinds[t.id],x:cx,z:cz});
+    // Невысокая площадка-пьедестал и коллизия вокруг достопримечательности.
+    addBox(cx,cz,34,34,0,20);
+    continue;
+   }
    // заборы по периметру газона с проёмами для въезда
    const L0=bx+2,L1=bx+BLOCK-2,M0=bz+2,M1=bz+BLOCK-2,fc=pick([0xf4f0e6,0xb98a5a,0xe9e2d0]);
    const gap=[[0,6],[14,26],[34,40]];
@@ -247,6 +266,8 @@ export function buildWorld(){
   if(wd<RIVER_W/2+9||nearSeg(x,z,7))continue;
   W.trees.push({x,z,s:1.1+rnd()*.9,tint:rnd()});addCirc(x,z,1.15);
  }
+
+ // Достопримечательности размещены в заранее освобождённых кварталах выше.
 
  // ----- запросы -----
  W.obsGrid=obsGrid;W.segGrid=segGrid;
