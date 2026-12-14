@@ -92,7 +92,7 @@ export function paintWall(g,w,h,d,seed){
   while(x<w*d){
    const txt=pick(records);
    const width=g.measureText(txt).width;
-   g.globalAlpha=.13+r()*.13;
+   g.globalAlpha=.22+r()*.16;
    g.save();
    // Очень лёгкое смещение сохраняет порядок, не превращая фон в хаос.
    g.translate(x,y+(r()-.5)*2.5*d);
@@ -113,7 +113,7 @@ export function paintWall(g,w,h,d,seed){
   ]);
   const fs=(9+r()*2)*d;
   g.font=`${fs}px ${MONO}`;
-  g.globalAlpha=.16+r()*.12;
+  g.globalAlpha=.24+r()*.14;
   g.fillText(txt,r()*w*d,r()*h*d);
  }
  g.restore();
