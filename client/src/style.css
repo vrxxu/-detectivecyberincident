@@ -2848,6 +2848,7 @@ body:has(.game-map-screen) main { height:100dvh; min-height:0; overflow:hidden; 
  .home-training-card.home-training-full .training-actions { gap:8px !important; }
  .home-training-card.home-training-full .training-actions button { font-size:9px !important; padding:6px 7px !important; }
 }
+<<<<<<< HEAD
 
 
 /* Readability fix: settlement rows must be legible before hover/focus. */
@@ -3066,3 +3067,5 @@ body:has(.game-map-screen) main { height:100dvh; min-height:0; overflow:hidden; 
   .rvb-page .grid {grid-template-columns:1fr!important}
   .rvb-page .grid > .card.case {min-height:0!important}
 }
+=======
+>>>>>>> 318b7c16acf6baf99ca72f48ea7f5a802fc0d3d2

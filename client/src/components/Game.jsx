@@ -75,10 +75,16 @@ export default function Game({S,dispatch,ai,back='Меню',onMenu,onRestart,onM
  useEffect(()=>{const t=topRef.current,a=appRef.current;if(!t||!a)return;const set=()=>a.style.setProperty('--top-h',t.offsetHeight+'px');set();const ro=new ResizeObserver(set);ro.observe(t);return()=>ro.disconnect()},[]);
  // уведомление висит поверх страницы и само исчезает, поэтому не двигает содержимое
  useEffect(()=>{setHide(false);if(!S.flash)return;const id=setTimeout(()=>setHide(true),4500);return()=>clearTimeout(id)},[S.flash,S.clock]);
+<<<<<<< HEAD
  const caseTrainingTabs=['story','mail','logs','term','web','board',S.result?'report':'verdict'];
  const caseTrainingCopy=[
   ['Сюжет и цель','Сначала прочитайте описание инцидента и цель расследования. Зафиксируйте, что именно нужно выяснить.'],
   ['Почта','Откройте письма сотрудников. Сопоставьте отправителя, тему, ссылки и вложения с обстоятельствами инцидента. Если письмо выглядит подозрительно, проверьте его сведения и подтвердите вывод другими уликами.'],
+=======
+ const caseTrainingTabs=['story','logs','term','web','board',S.result?'report':'verdict'];
+ const caseTrainingCopy=[
+  ['Сюжет и цель','Сначала прочитайте описание инцидента и цель расследования. Зафиксируйте, что именно нужно выяснить.'],
+>>>>>>> 318b7c16acf6baf99ca72f48ea7f5a802fc0d3d2
   ['Журналы событий','Откройте логи и ищите подозрительные события: необычные входы, действия и изменения. Найденную улику добавляйте кнопкой «В улики».'],
   ['Терминал','Проверяйте узел и выполняйте доступные команды. Сопоставляйте результаты с тем, что нашли в журналах.'],
   ['Браузер','Проверяйте домены и IP-адреса, связанные с инцидентом. Не делайте вывод по одному признаку — сверяйте данные с уликами.'],
@@ -95,7 +101,11 @@ export default function Game({S,dispatch,ai,back='Меню',onMenu,onRestart,onM
   return()=>{cancelAnimationFrame(raf);window.removeEventListener('resize',measure);window.removeEventListener('scroll',measure,true);};
  },[caseTrainingStep]);
  const finishCaseTraining=()=>{setCaseTrainingStep(-1);setCaseTrainingSpot(null);try{localStorage.setItem('cq-case-training-v2','done')}catch{}};
+<<<<<<< HEAD
  const nextCaseTraining=()=>caseTrainingStep>=caseTrainingTabs.length-1?finishCaseTraining():setCaseTrainingStep(v=>v+1);
+=======
+ const nextCaseTraining=()=>caseTrainingStep>=5?finishCaseTraining():setCaseTrainingStep(v=>v+1);
+>>>>>>> 318b7c16acf6baf99ca72f48ea7f5a802fc0d3d2
  let last='';
  return <div className="app game-fullscreen" ref={appRef} data-screen={current}>
   <header className="top" ref={topRef}>
@@ -121,10 +131,17 @@ export default function Game({S,dispatch,ai,back='Меню',onMenu,onRestart,onM
   {caseTrainingStep>=0&&<div className="map-training map-training-spotlight case-training" role="dialog" aria-modal="true" aria-label="Обучение расследованию">
    {caseTrainingSpot&&<div className="training-spotlight" style={{left:caseTrainingSpot.left,top:caseTrainingSpot.top,width:caseTrainingSpot.width,height:caseTrainingSpot.height}}/>}
    <section className="training-card">
+<<<<<<< HEAD
     <div className="training-kicker">FORENSIX · ОБУЧЕНИЕ РАССЛЕДОВАНИЮ · {caseTrainingStep+1}/{caseTrainingTabs.length}</div>
     <h2>{caseTrainingCopy[caseTrainingStep][0]}</h2><p>{caseTrainingCopy[caseTrainingStep][1]}</p>
     <div className="training-progress">{caseTrainingCopy.map((_,i)=><i key={i} className={i<=caseTrainingStep?'active':''}/>)}</div>
     <div className="training-actions"><button className="training-skip" onClick={finishCaseTraining}>Пропустить</button><button className="training-next" onClick={nextCaseTraining}>{caseTrainingStep===caseTrainingTabs.length-1?'Завершить':'Далее →'}</button></div>
+=======
+    <div className="training-kicker">FORENSIX · ОБУЧЕНИЕ РАССЛЕДОВАНИЮ · {caseTrainingStep+1}/6</div>
+    <h2>{caseTrainingCopy[caseTrainingStep][0]}</h2><p>{caseTrainingCopy[caseTrainingStep][1]}</p>
+    <div className="training-progress">{caseTrainingCopy.map((_,i)=><i key={i} className={i<=caseTrainingStep?'active':''}/>)}</div>
+    <div className="training-actions"><button className="training-skip" onClick={finishCaseTraining}>Пропустить</button><button className="training-next" onClick={nextCaseTraining}>{caseTrainingStep===5?'Завершить':'Далее →'}</button></div>
+>>>>>>> 318b7c16acf6baf99ca72f48ea7f5a802fc0d3d2
    </section>
   </div>}
   <Overlay C={C} S={S} dispatch={send}/>

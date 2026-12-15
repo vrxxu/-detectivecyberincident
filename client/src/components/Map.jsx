@@ -29,7 +29,11 @@ export default function MapScreen({prog,saved,onStart,onResume,onMenu,onKm}){
  // Первое посещение карты запускает короткий интерактивный инструктаж.
  useEffect(()=>{try{if(localStorage.getItem('cq-map-training-v3')!=='done'){setHudVisible(true);setHudOpen(true);setTrainingStep(0);}}catch{}},[]);
  const finishTraining=()=>{setTrainingStep(-1);setTrainingSpot(null);try{localStorage.setItem('cq-map-training-v3','done')}catch{}};
+<<<<<<< HEAD
  const trainingNext=()=>trainingStep>=trainingCopy.length-1?finishTraining():setTrainingStep(v=>v+1);
+=======
+ const trainingNext=()=>trainingStep>=4?finishTraining():setTrainingStep(v=>v+1);
+>>>>>>> 318b7c16acf6baf99ca72f48ea7f5a802fc0d3d2
  const trainingTargets=['.maphud .driving-keys','.game-hud-launch','.game-map-hud .mcard','.game-map-hud .mlist li button.on','.game-map-hud .mcard .row button'];
  useEffect(()=>{
   if(trainingStep<0){setTrainingSpot(null);return;}
@@ -195,11 +199,19 @@ export default function MapScreen({prog,saved,onStart,onResume,onMenu,onKm}){
   {trainingStep>=0&&createPortal(<div className="map-training map-training-spotlight" role="dialog" aria-modal="true" aria-label="Обучение сотрудника">
    {trainingSpot&&<div className="training-spotlight" style={trainingSpot}/>}
    <section className="training-card training-card-safe" style={trainingCardStyle}>
+<<<<<<< HEAD
     <div className="training-kicker">FORENSIX · ВВОДНЫЙ ИНСТРУКТАЖ · {trainingStep+1}/{trainingCopy.length}</div>
     <h2>{trainingCopy[trainingStep][0]}</h2>
     <p>{trainingCopy[trainingStep][1]}</p>
     <div className="training-progress">{trainingCopy.map((_,i)=><i key={i} className={i<=trainingStep?'active':''}/>)}</div>
     <div className="training-actions"><button className="training-skip" onClick={finishTraining}>Пропустить</button><button className="training-next" onClick={trainingNext}>{trainingStep===trainingCopy.length-1?'Завершить':'Далее →'}</button></div>
+=======
+    <div className="training-kicker">FORENSIX · ВВОДНЫЙ ИНСТРУКТАЖ · {trainingStep+1}/5</div>
+    <h2>{trainingCopy[trainingStep][0]}</h2>
+    <p>{trainingCopy[trainingStep][1]}</p>
+    <div className="training-progress">{trainingCopy.map((_,i)=><i key={i} className={i<=trainingStep?'active':''}/>)}</div>
+    <div className="training-actions"><button className="training-skip" onClick={finishTraining}>Пропустить</button><button className="training-next" onClick={trainingNext}>{trainingStep===4?'Завершить':'Далее →'}</button></div>
+>>>>>>> 318b7c16acf6baf99ca72f48ea7f5a802fc0d3d2
    </section>
   </div>,document.body)}
  </div>;
