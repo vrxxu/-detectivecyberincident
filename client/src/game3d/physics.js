@@ -69,10 +69,12 @@ export function stepCar(c,inp,dt,W){
   // Чем выше скорость и резче руль, тем сильнее скольжение; сцепление
   // постепенно возвращается само, без отдельной кнопки ручника.
   const turnLoad=Math.abs(c.steer)*speedFactor;
-  if(Math.abs(u)>2.0) w+=steer*(1.15+turnLoad*3.1)*speedFactor*dt;
-  const grip=road?5.0:3.4;
-  w*=Math.exp(-(grip/(1+turnLoad*1.35))*dt);
-  w=clamp(w,-4.8,4.8);
+  // Более выразительный силовой занос: руль активнее срывает заднюю ось,
+  // а сцепление возвращается постепенно, чтобы дрифт ощущался в дуге.
+  if(Math.abs(u)>2.0) w+=steer*(1.75+turnLoad*5.2)*speedFactor*dt;
+  const grip=road?3.15:2.55;
+  w*=Math.exp(-(grip/(1+turnLoad*2.0))*dt);
+  w=clamp(w,-7.2,7.2);
  c.vx=fx*u+rx*w;c.vz=fz*u+rz*w;
  c.drift=Math.abs(w);
  // Дробим перемещение на короткие шаги и разрешаем скольжение вдоль стены.

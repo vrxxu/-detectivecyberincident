@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
 import {randomParams} from '../../../shared/scenario.js';
 import {post,save} from '../api.js';
 import Icon from './Icon.jsx';
@@ -44,6 +45,17 @@ export default function Menu({ai,onStart,onResume,onRvb,onMap}){
   setBusy(false);
  }
  const resume=saved?.p&&!saved.result;
+ const [intro,setIntro]=useState(()=>{try{return localStorage.getItem('cq-home-training-v4')!=='done'}catch{return true}});
+ const [introStep,setIntroStep]=useState(0);
+ const introItems=[
+  ['Добро пожаловать в FORENSIX','Вы — дежурный аналитик. Ваша задача — расследовать киберинциденты, собрать доказательства и защитить инфраструктуру. Это вводный маршрут по всему главному экрану.'],
+  ['Главная панель','В верхней части экрана находится краткое описание смены и основная кнопка перехода к карте расследований. Если дело уже начато, здесь появится возможность продолжить его.'],
+  ['Карта и поездки','На карте выбирайте доступный населённый пункт, изучайте досье и добирайтесь до отмеченного объекта на машине. Управление: W/S — движение, A/D — поворот, E — вход в объект.'],
+  ['Расследование','Внутри дела изучайте почту, журналы, сайты и сетевые следы. Используйте терминал и браузер, чтобы проверить гипотезы и найти подтверждения.'],
+  ['Улики и результат','Отмечайте только строки, которые действительно подтверждают действия атакующего. Затем ответьте на вопросы, определите техники MITRE ATT&CK и вынесите вердикт. Дополнительные режимы доступны в нижней части главной страницы.']
+ ];
+ useEffect(()=>{if(!intro)return;const old=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=old}},[intro]);
+ const closeIntro=()=>{setIntro(false);try{localStorage.setItem('cq-home-training-v4','done')}catch{}};
  return <div className="menu" data-screen="menu">
   <header className="hero">
    <h1 className="wm">
@@ -59,6 +71,7 @@ export default function Menu({ai,onStart,onResume,onRvb,onMap}){
    </div>
    <p className="startnote">Откроется карта района. Ведите машину клавишами <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> и заезжайте в посёлки с красными отметками: там ждёт расследование.</p>
   </header>
+  <div className="home-guide-row"><span>ПЕРВЫЙ ВЫХОД НА СМЕНУ?</span><button type="button" onClick={()=>{setIntroStep(0);setIntro(true)}}>ОТКРЫТЬ ИНСТРУКТАЖ</button></div>
   <p className="uvhint"><Icon n="lamp"/>Включите УФ-лампу и проведите курсором по экрану: проявятся скрытые технические журналы. Выключить её можно кнопкой слева внизу.</p>
   <ol className="steps" aria-label="Как проходит дело">
    <li><b>Ищите следы</b><span>Читайте почту и журналы, вводите команды в терминале, проверяйте домены в браузере.</span></li>
@@ -82,5 +95,13 @@ export default function Menu({ai,onStart,onResume,onRvb,onMap}){
     <button className="pri" onClick={onRvb}>Играть</button>
    </article>
   </div>
+  {intro&&createPortal(<div className="home-training" role="dialog" aria-modal="true" aria-label="Полное обучение главному экрану">
+   <section className="home-training-card home-training-full">
+    <div className="training-kicker">FORENSIX · ПОЛНЫЙ ОБЗОР ГЛАВНОГО ЭКРАНА · {introStep+1}/{introItems.length}</div>
+    <div className="home-training-layout"><div><span className="home-training-index">0{introStep+1}</span><h2>{introItems[introStep][0]}</h2></div><p>{introItems[introStep][1]}</p></div>
+    <div className="training-progress">{introItems.map((_,i)=><i key={i} className={i<=introStep?'active':''}/>)}</div>
+    <div className="training-actions"><button className="training-skip" onClick={closeIntro}>Пропустить инструктаж</button><button className="training-next" onClick={()=>introStep===introItems.length-1?closeIntro():setIntroStep(v=>v+1)}>{introStep===introItems.length-1?'Завершить':'Далее →'}</button></div>
+   </section>
+  </div>,document.body)}
  </div>;
 }

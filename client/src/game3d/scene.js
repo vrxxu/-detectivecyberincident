@@ -231,7 +231,7 @@ export function buildScene(W,opts={}){
  const refs={};
  // освещение
  refs.hemi=new THREE.HemisphereLight(0xeaf5ff,0x9aafc1,2.25);scene.add(refs.hemi);
- refs.sun=new THREE.DirectionalLight(0xe8f3ff,2.75);refs.sun.castShadow=true;
+ refs.sun=new THREE.DirectionalLight(0xe8f3ff,2.75);refs.sun.castShadow=opts.shadows!==false;
  const sc=refs.sun.shadow.camera;sc.left=-120;sc.right=120;sc.top=120;sc.bottom=-120;sc.near=10;sc.far=420;
  refs.sun.shadow.mapSize.set(opts.shadow||2048,opts.shadow||2048);refs.sun.shadow.bias=-.0006;refs.sun.shadow.normalBias=.5;
  scene.add(refs.sun,refs.sun.target);

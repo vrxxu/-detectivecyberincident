@@ -1,9 +1,9 @@
 import {useEffect,useRef,useState} from 'react';
+import {createPortal} from 'react-dom';
 import {SETTLEMENTS,MAP_CASES,MAP_KEYS,STORY_ORDER,MAP_STORY,KMH,KM_PER_UNIT,findRoute,locate} from '../../../shared/map.js';
 import Map3D from './Map3D.jsx';
 
 const DRIVE={KeyW:'go',ArrowUp:'go',KeyS:'back',ArrowDown:'back',KeyA:'right',ArrowLeft:'left',KeyD:'left',ArrowRight:'right'};
-const PAD=[['KeyW','▲','Газ (W)'],['KeyA','↷','Поворот вправо (A)'],['KeyS','▼','Тормоз и назад (S)'],['KeyD','↶','Поворот влево (D)']];
 let lastPos=null;
 const byId=id=>SETTLEMENTS.find(s=>s.id===id);
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
@@ -16,6 +16,8 @@ export default function MapScreen({prog,saved,onStart,onResume,onMenu,onKm}){
  const nextCase=SETTLEMENTS.find(s=>s.mission===nextKey);
  const [sel,setSel]=useState(nextCase?.id||locRef.current.near||'sur');
  const [moving,setMoving]=useState(false),[trail,setTrail]=useState(null),[goalNear,setGoalNear]=useState(null),[showControls,setShowControls]=useState(true),[hintKey,setHintKey]=useState(0),[hudOpen,setHudOpen]=useState(false),[hudVisible,setHudVisible]=useState(true);
+ const [trainingStep,setTrainingStep]=useState(-1),[trainingSpot,setTrainingSpot]=useState(null),[trainingCardStyle,setTrainingCardStyle]=useState({});
+ const trainingActive=useRef(false);
  const car=useRef(null),keys=useRef(new Set()),auto=useRef(null),heading=useRef(-.62),selectedRef=useRef(sel),goalNearRef=useRef(null);
  selectedRef.current=sel;
  const kmAcc=useRef(0),onKmRef=useRef(onKm),enterRef=useRef(()=>{});
@@ -23,19 +25,47 @@ export default function MapScreen({prog,saved,onStart,onResume,onMenu,onKm}){
  const done=prog.done,doneN=MAP_KEYS.filter(k=>done[k]).length,total=SETTLEMENTS.filter(s=>s.mission).length;
  useEffect(()=>{const key=STORY_ORDER.find(k=>!done[k]);const next=SETTLEMENTS.find(s=>s.mission===key);if(next)setSel(next.id);},[done]);
  useEffect(()=>{setShowControls(true);const timer=setTimeout(()=>setShowControls(false),10000);return()=>clearTimeout(timer);},[hintKey]);
+ useEffect(()=>{trainingActive.current=trainingStep>=0;},[trainingStep]);
+ // Первое посещение карты запускает короткий интерактивный инструктаж.
+ useEffect(()=>{try{if(localStorage.getItem('cq-map-training-v3')!=='done'){setHudVisible(true);setHudOpen(true);setTrainingStep(0);}}catch{}},[]);
+ const finishTraining=()=>{setTrainingStep(-1);setTrainingSpot(null);try{localStorage.setItem('cq-map-training-v3','done')}catch{}};
+ const trainingNext=()=>trainingStep>=trainingCopy.length-1?finishTraining():setTrainingStep(v=>v+1);
+ const trainingTargets=['.maphud .driving-keys','.game-hud-launch','.game-map-hud .mcard','.game-map-hud .mlist li button.on','.game-map-hud .mcard .row button'];
+ useEffect(()=>{
+  if(trainingStep<0){setTrainingSpot(null);return;}
+  if(trainingStep>=2){setHudVisible(true);setHudOpen(true);}
+  const selector=trainingTargets[trainingStep];let raf=0,tries=0;
+  const measure=()=>{const el=document.querySelector(selector);if(!el&&tries++<30){raf=requestAnimationFrame(measure);return;}
+   const target=el||document.querySelector('.maphud .driving-keys');if(!target)return;
+   if(trainingStep>=3)target.scrollIntoView?.({block:'nearest',inline:'nearest'});
+   const r=target.getBoundingClientRect();
+   setTrainingSpot({left:Math.max(3,r.left-6),top:Math.max(3,r.top-6),width:Math.min(innerWidth-6,r.width+12),height:Math.min(innerHeight-6,r.height+12)});
+   const placeAbove=r.top>innerHeight*.52;
+   setTrainingCardStyle(placeAbove?{top:'14px',bottom:'auto'}:{top:'auto',bottom:'14px'});
+  };
+  raf=requestAnimationFrame(measure);window.addEventListener('resize',measure);window.addEventListener('scroll',measure,true);
+  return()=>{cancelAnimationFrame(raf);window.removeEventListener('resize',measure);window.removeEventListener('scroll',measure,true);};
+ },[trainingStep,hudOpen]);
+ const trainingCopy=[
+  ['Управление автомобилем','Используйте W — газ, S — тормоз и движение назад, A и D — поворот. E — войти в объект. Управление доступно с клавиатуры.'],
+  ['Панель досье','Нажмите на эту плашку, чтобы раскрыть досье кампании. Внутри находятся сведения о выбранном населённом пункте и ходе расследования.'],
+  ['Карточка объекта','В карточке прочитайте описание инцидента, компанию и сюжетную подсказку перед поездкой.'],
+  ['Список дел','Здесь отображаются этапы кампании. Выделенное дело доступно сейчас; закрытые откроются после предыдущих этапов.'],
+  ['Действие по выбранному делу','Нажмите эту кнопку, чтобы отправиться к объекту. Когда подъедете к нему, появится возможность войти и начать расследование.']
+];
  const info=s=>{
   const c=s.mission&&MAP_CASES[s.mission];if(!c)return{st:s.hub?'hub':'quiet'};
   const d=done[s.mission];if(d)return{st:d.score>=60?'ok':'part',c,d};
   const stage=STORY_ORDER.indexOf(s.mission),previous=stage>0?STORY_ORDER[stage-1]:null;
   return !previous||done[previous]?{st:'threat',c,stage}:{st:'lock',c,need:1,stage};
  };
- const place=(x,y,direction)=>car.current?.setPosition(x,y,typeof direction==='number'?direction:heading.current);
+ const place=(x,y,direction)=>{const actual=car.current?.setPosition(x,y,typeof direction==='number'?direction:heading.current);if(actual){pos.current={x:actual.x,y:actual.y};heading.current=actual.heading;lastPos=pos.current;}return actual;};
 
  // W/S — газ и задний ход, A — вправо, D — влево, E — войти в объект
  useEffect(()=>{
   const typing=e=>/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)||e.target?.isContentEditable;
   const down=e=>{
-   if(e.ctrlKey||e.metaKey||e.altKey||typing(e))return;
+   if(trainingActive.current||e.ctrlKey||e.metaKey||e.altKey||typing(e))return;
    if(DRIVE[e.code]){e.preventDefault();keys.current.add(e.code);}
    else if((e.code==='KeyE'||(e.code==='Enter'&&document.activeElement===document.body))&&!e.repeat)enterRef.current();
   };
@@ -46,7 +76,7 @@ export default function MapScreen({prog,saved,onStart,onResume,onMenu,onKm}){
 
  // Vehicle physics and route-following. Map3D only renders the world and follows this position.
  useEffect(()=>{
-  let raf=0,last=performance.now(),flushAt=last;
+  let raf=0,last=performance.now(),flushAt=last,physicsAcc=0;
   place(pos.current.x,pos.current.y,heading.current);
   const addKm=(km,now)=>{kmAcc.current+=km;if(now-flushAt>400&&kmAcc.current>=1){const n=Math.floor(kmAcc.current);kmAcc.current-=n;flushAt=now;onKmRef.current(n);}};
   const frame=now=>{
@@ -62,14 +92,19 @@ export default function MapScreen({prog,saved,onStart,onResume,onMenu,onKm}){
     const x=p[0]+(q[0]-p[0])*f,y=p[1]+(q[1]-p[1])*f;
     pos.current={x,y};moved=true;heading.current=Math.atan2(q[0]-p[0],-(q[1]-p[1]));place(x,y,heading.current);
     if(t>=1){onKmRef.current(A.km);auto.current=null;setMoving(false);setTrail(null);}
-   }else{
-    const result=car.current?.drive({up:throttle>0,down:throttle<0,left:steer<0,right:steer>0},dt);
+   }else if(throttle||steer||(car.current?.speed?.()||0)>.08){
+    physicsAcc=Math.min(.1,physicsAcc+dt);
+    const fixed=1/60;let result=null;
+    while(physicsAcc>=fixed){
+     result=car.current?.drive({up:throttle>0,down:throttle<0,left:steer<0,right:steer>0},fixed)||result;
+     physicsAcc-=fixed;
+    }
     if(result){
      const nx=result.x,ny=result.y,actual=Math.hypot(nx-pos.current.x,ny-pos.current.y);
      heading.current=result.heading;
      if(actual>.00001){pos.current={x:nx,y:ny};moved=true;addKm(actual*KM_PER_UNIT,now);}
     }
-   }
+   }else{physicsAcc=0;}
    if(moved){
     lastPos=pos.current;
     const l=locate(pos.current.x,pos.current.y),old=locRef.current;
@@ -115,6 +150,7 @@ export default function MapScreen({prog,saved,onStart,onResume,onMenu,onKm}){
    <div className="mapstage">
     <header className="maphead game-map-head">
      <button className="sm" onClick={onMenu}>← Меню</button>
+     <button className="training-launch" onClick={()=>{setHudVisible(true);setHudOpen(false);setTrainingStep(0);}}>ОБУЧЕНИЕ</button>
      <div className="mt"><h1>Карта района</h1><p>Выезжайте по шоссе, добирайтесь до отмеченной точки у объекта и начинайте расследование.</p></div>
      <div className="stats"><div className="stat"><span>Защищено</span><b>{Object.values(done).filter(d=>d.score>=60).length} из {total}</b></div><div className="stat"><span>В пути</span><b>{prog.km} км</b></div></div>
     </header>
@@ -123,8 +159,13 @@ export default function MapScreen({prog,saved,onStart,onResume,onMenu,onKm}){
      <ul className="legend" aria-label="Обозначения"><li><i className="lg threat">!</i>Нужно расследовать</li><li><i className="lg ok">✓</i>Защищено</li><li><i className="lg lock"/>Откроется позже</li><li className="lnote">Клик по метке — проложить маршрут. Камера автоматически держит удобный ракурс за машиной.</li></ul>
     </div>
     <div className="maphud">
+     <div className="keys driving-keys" aria-label="Управление автомобилем">
+      <b>УПРАВЛЕНИЕ</b>
+      <span><kbd>W</kbd> газ <kbd>S</kbd> тормоз / назад</span>
+      <span><kbd>A</kbd><kbd>D</kbd> поворот</span>
+      <span><kbd>E</kbd> войти в объект</span>
+     </div>
      {N&&NI.c&&<div className={'enter'+(canEnter?'':' off')} role="status">{canEnter?<button className="pri" onClick={()=>enterRef.current()}><kbd>E</kbd>{NI.d?'Пройти заново':'Войти'}: {N.name}</button>:NI.st==='lock'?<span>{N.name}: дело закрыто по сюжету</span>:<span>Подъедьте к отмеченной точке у объекта, чтобы войти в задание.</span>}</div>}
-     <div className="pad" aria-label="Управление касанием">{PAD.map(([c,ch,l])=><button key={c} type="button" className={'pb pb-'+c} aria-label={l} onPointerDown={e=>{e.preventDefault();e.currentTarget.setPointerCapture?.(e.pointerId);press(c,true);}} onPointerUp={()=>press(c,false)} onPointerCancel={()=>press(c,false)} onLostPointerCapture={()=>press(c,false)}>{ch}</button>)}</div>
     </div>
    {hudVisible&&<div className={'game-hud-dock'+(hudOpen?' is-open':'')}>
     {!hudOpen?<button className="game-hud-launch" onClick={()=>setHudOpen(true)} aria-expanded="false"><span className="hud-led"/><span><b>ДОСЬЕ / КАМПАНИЯ</b><small>{S.name} · этап {Math.min(doneN+1,STORY_ORDER.length)} из {STORY_ORDER.length}</small></span><i>⌃</i></button>:<button className="game-hud-collapse" onClick={()=>setHudOpen(false)} aria-expanded="true">СВЕРНУТЬ HUD <span>⌄</span></button>}
@@ -151,5 +192,15 @@ export default function MapScreen({prog,saved,onStart,onResume,onMenu,onKm}){
    {hudVisible&&<button className="game-hud-hide" onClick={()=>{setHudVisible(false);setHudOpen(false);}} title="Скрыть HUD">×</button>}
    </div>
   </div>
+  {trainingStep>=0&&createPortal(<div className="map-training map-training-spotlight" role="dialog" aria-modal="true" aria-label="Обучение сотрудника">
+   {trainingSpot&&<div className="training-spotlight" style={trainingSpot}/>}
+   <section className="training-card training-card-safe" style={trainingCardStyle}>
+    <div className="training-kicker">FORENSIX · ВВОДНЫЙ ИНСТРУКТАЖ · {trainingStep+1}/{trainingCopy.length}</div>
+    <h2>{trainingCopy[trainingStep][0]}</h2>
+    <p>{trainingCopy[trainingStep][1]}</p>
+    <div className="training-progress">{trainingCopy.map((_,i)=><i key={i} className={i<=trainingStep?'active':''}/>)}</div>
+    <div className="training-actions"><button className="training-skip" onClick={finishTraining}>Пропустить</button><button className="training-next" onClick={trainingNext}>{trainingStep===trainingCopy.length-1?'Завершить':'Далее →'}</button></div>
+   </section>
+  </div>,document.body)}
  </div>;
 }

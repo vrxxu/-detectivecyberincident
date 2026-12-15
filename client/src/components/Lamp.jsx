@@ -6,8 +6,11 @@ const put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 const GLYPHS='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZアイウエオカキクケコサシスセソタチツテト';
 
 // Постоянный фоновый Matrix rain с независимым переключателем.
-export default function Lamp(){
- const [on,setOn]=useState(()=>get('cq-matrix','1')==='1');
+export default function Lamp({screen='menu'}){
+ const [on,setOn]=useState(true);
+ // Матрица всегда отключена только на игровой карте; на остальных экранах включается автоматически.
+ const visibleOn=screen!=='map'&&on;
+ useEffect(()=>{if(screen!=='map')setOn(true)},[screen]);
  const cv=useRef(null);
  useEffect(()=>{
   const canvas=cv.current,ctx=canvas.getContext('2d');
@@ -21,7 +24,7 @@ export default function Lamp(){
    drops=Array.from({length:cols},()=>({y:Math.random()*-h/fontSize,speed:.09+Math.random()*.19,len:8+Math.floor(Math.random()*17)}));
   }
   function frame(now){
-   raf=0;if(!on)return;
+   raf=0;if(!visibleOn)return;
    const dt=Math.min(48,now-(last||now));last=now;
    ctx.clearRect(0,0,canvas.width,canvas.height);
    ctx.save();ctx.scale(dpr,dpr);
@@ -39,19 +42,20 @@ export default function Lamp(){
    ctx.restore();
    raf=requestAnimationFrame(frame);
   }
-  const start=()=>{if(on&&!raf){last=0;raf=requestAnimationFrame(frame)}};
+  const start=()=>{if(visibleOn&&!raf){last=0;raf=requestAnimationFrame(frame)}};
   const stop=()=>{if(raf)cancelAnimationFrame(raf);raf=0;ctx.clearRect(0,0,canvas.width,canvas.height)};
-  resize();if(on)start();
+  resize();if(visibleOn)start();
   window.addEventListener('resize',resize);
-  document.addEventListener('visibilitychange',()=>document.hidden?stop():start());
-  return()=>{stop();window.removeEventListener('resize',resize)};
- },[on]);
- useEffect(()=>{put('cq-matrix',on?'1':'0');document.documentElement.classList.toggle('matrix-off',!on)},[on]);
+  const visibility=()=>document.hidden?stop():start();
+  document.addEventListener('visibilitychange',visibility);
+  return()=>{stop();window.removeEventListener('resize',resize);document.removeEventListener('visibilitychange',visibility)};
+ },[visibleOn]);
+ useEffect(()=>{put('cq-matrix',visibleOn?'1':'0');document.documentElement.classList.toggle('matrix-off',!visibleOn)},[visibleOn]);
  return <>
   <canvas ref={cv} className="wall matrix-wall" aria-hidden="true"/>
   <div className="dock matrix-dock" role="group" aria-label="Эффекты экрана">
-   <button className="sm matrix-toggle" aria-pressed={on} onClick={()=>setOn(v=>!v)} title="Включить или выключить матричный фон">
-    <Icon n="terminal"/><span className="t">MATRIX {on?'ON':'OFF'}</span>
+   <button className="sm matrix-toggle" aria-pressed={visibleOn} onClick={()=>setOn(v=>!v)} title={screen==='map'?'Матричный фон автоматически выключен на карте':'Включить или выключить матричный фон'}>
+    <Icon n="terminal"/><span className="t">MATRIX {visibleOn?'ON':'OFF'}</span>
    </button>
   </div>
  </>;

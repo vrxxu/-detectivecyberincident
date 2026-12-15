@@ -8,8 +8,9 @@ const Map3D=forwardRef(function Map3D({initialPosition,initialHeading=-.62,selec
  const host=useRef(null),game=useRef(null),arrow=useRef(null),selectRef=useRef(onSelect);
  selectRef.current=onSelect;
  useImperativeHandle(ref,()=>({
-  setPosition(x,y,heading=0){game.current?.setPosition(x*SCALE,y*SCALE,Math.PI-heading);},
+  setPosition(x,y,heading=0){return game.current?.setPosition(x*SCALE,y*SCALE,Math.PI-heading)||null;},
   drive(input,dt){return game.current?.drive(input,dt)||null;},
+  speed(){return game.current?.speed?.()||0;},
   canMove(x,y){return game.current?game.current.canMoveMap(x,y):true;},
   nearestFreePosition(x,y){return game.current?.nearestFreeMap(x,y)||{x,y};},
   nearGoal(id){return game.current?.nearGoal(id)||false;},

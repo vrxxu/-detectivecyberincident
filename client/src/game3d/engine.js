@@ -5,31 +5,37 @@ import {getWorld} from './world.js';
 import {newCar,stepCar,CAR} from './physics.js';
 import {buildScene} from './scene.js';
 
-const KEYS={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'};
+const KEYS={KeyW:'up',ArrowUp:'up',KeyS:'down',ArrowDown:'down',KeyA:'right',ArrowLeft:'left',KeyD:'left',ArrowRight:'right'};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const STATE_COLOR={threat:'#ff5a52',ok:'#46d392',part:'#46d392',lock:'#7d8790',hub:'#5bc0de',quiet:'#7d8790'};
 
 export function createGame(o){
  const W=getWorld(),demo=o.mode==='demo',external=o.mode==='external';
- const renderer=new THREE.WebGLRenderer({antialias:!demo,powerPreference:'high-performance'});
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,demo?1.25:1.75));
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ const renderer=new THREE.WebGLRenderer({antialias:!demo,powerPreference:'high-performance',stencil:false,depth:true,precision:'highp'});
+ const pixelCap=demo?1.25:1.75;
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,pixelCap));
+ renderer.shadowMap.enabled=!external;renderer.shadowMap.type=THREE.PCFShadowMap;
  renderer.domElement.className='g3d-canvas';o.container.appendChild(renderer.domElement);
  const camera=new THREE.PerspectiveCamera(demo?36:42,1,4,3200);
- const {scene,refs}=buildScene(W,{night:o.night,shadow:demo?1024:2048});
+ const {scene,refs}=buildScene(W,{night:o.night,shadow:external?512:(demo?1024:1536),shadows:!external});
  const hub=W.goals.sur;
 
  // ----- состояние -----
  const st=o.state||{x:hub.x-30,z:hub.z,h:Math.PI/2};
- const car=newCar(st.x,st.z,st.h);
+ // В режиме карты стартуем строго на ближайшем дорожном сегменте, а не в центре посёлка/на здании.
+ const spawnRoad=external?W.nearestRoad(st.x,st.z):null;
+ let spawnHeading=st.h;
+ if(spawnRoad){spawnHeading=spawnRoad.ang;const delta=Math.atan2(Math.sin(spawnHeading-st.h),Math.cos(spawnHeading-st.h));if(Math.abs(delta)>Math.PI/2)spawnHeading+=Math.PI;}
+ const car=newCar(spawnRoad?.x??st.x,spawnRoad?.z??st.z,spawnHeading);
  const keys=new Set(),pad={};
  let states={},target=o.target||null,night=!!o.night,run=true,visible=true,raf=0,last=performance.now(),time=0;
+ const renderInterval=0;let lastMarkerAnimation=0;let lastRender=last,cameraCheckAt=0,cachedSafeDistance=Infinity;
  let near=null,km=0,flushAt=0,hudAt=0,shake=0,camX=car.x,camZ=car.z,zoom=1,prevU=0,mmAt=0,physicsAccumulator=0;
  const cameraOrigin=new THREE.Vector3(),cameraDir=new THREE.Vector3();
 
  // ----- пыль и дым из-под колёс -----
  const puffTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,30);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
- const puffs=[];for(let i=0;i<40;i++){const m=new THREE.SpriteMaterial({map:puffTex,transparent:true,depthWrite:false,opacity:0,color:0xe8e2d0,fog:true}),s=new THREE.Sprite(m);s.visible=false;scene.add(s);puffs.push({s,m,life:0,max:1,vx:0,vz:0})}
+ const puffs=[];for(let i=0;i<28;i++){const m=new THREE.SpriteMaterial({map:puffTex,transparent:true,depthWrite:false,opacity:0,color:0xe8e2d0,fog:true}),s=new THREE.Sprite(m);s.visible=false;scene.add(s);puffs.push({s,m,life:0,max:1,vx:0,vz:0})}
  let pi=0;const puff=(x,z,vx,vz,big)=>{const p=puffs[pi=(pi+1)%puffs.length];p.s.visible=true;p.s.position.set(x,.8,z);p.life=p.max=big?1.1:.75;p.vx=vx;p.vz=vz;p.big=big?1:0;p.m.color.setHex(refs.night?0x6a7686:0xe8e2d0)};
 
  // ----- миникарта -----
@@ -83,7 +89,12 @@ export function createGame(o){
 
  const dust=(dt)=>{
   const sp=Math.hypot(car.vx,car.vz);
-  if((car.drift>1.5||(!car.road&&sp>6)||car.impact>6)&&Math.random()<dt*28){
+  if(car.drift>.85&&sp>5&&Math.random()<dt*(18+car.drift*7)){
+   const back=[car.x-Math.sin(car.h)*1.55,car.z-Math.cos(car.h)*1.55];
+   const side=(Math.random()<.5?-.68:.68)+(Math.random()-.5)*.22;
+   puff(back[0]+Math.cos(car.h)*side,back[1]-Math.sin(car.h)*side,-car.vx*.055+(Math.random()-.5)*1.1,-car.vz*.055+(Math.random()-.5)*1.1,false);
+  }
+  if(!external&&(!car.road&&sp>6||car.impact>6)&&Math.random()<dt*24){
    const back=[car.x-Math.sin(car.h)*2,car.z-Math.cos(car.h)*2],side=(Math.random()-.5)*1.6;
    puff(back[0]+Math.cos(car.h)*side,back[1]-Math.sin(car.h)*side,-car.vx*.1+(Math.random()-.5)*2,-car.vz*.1+(Math.random()-.5)*2,car.impact>6);
   }
@@ -95,7 +106,9 @@ export function createGame(o){
  const tmp=new THREE.Vector3();
  const frame=(now)=>{
   raf=requestAnimationFrame(frame);
-  if(!run||!visible)return;
+  if(!run||!visible||document.hidden){last=now;lastRender=now;return;}
+  if(renderInterval&&now-lastRender<renderInterval)return;
+  lastRender=now;
   const dt=Math.min(.05,(now-last)/1000);last=now;if(dt<=0)return;time+=dt;
   // управление
   let inp=external?{}:input();
@@ -125,9 +138,9 @@ export function createGame(o){
   }
   // меш машины
   const c=refs.car,sp=Math.abs(car.u);
-  c.position.set(car.x,0,car.z);c.rotation.y=car.h;c.rotation.z=-car.steer*clamp(sp/40,0,1)*.07*(car.u>=0?1:-1)-clamp(car.w*.012,-.1,.1);c.rotation.x=clamp((prevU-car.u)*.004,-.06,.06);prevU=car.u;
+  c.position.set(car.x,0,car.z);c.rotation.y=car.h;c.rotation.z=-car.steer*clamp(sp/40,0,1)*.11*(car.u>=0?1:-1)-clamp(car.w*.022,-.19,.19);c.rotation.x=clamp((prevU-car.u)*.004,-.06,.06);prevU=car.u;
   c.wheels.forEach((w,i)=>{w.rotation.order='YXZ';if(i<2)w.rotation.y=car.steer*.42;w.rotation.x+=car.u*dt/.5});
-  dust(dt);refs.animate(time,target);
+  dust(dt);if(!external||now-lastMarkerAnimation>100){refs.animate(time,target);lastMarkerAnimation=now;}
   // камера
   if(demo){
    const t=dt0,a=time*.075,R=Math.max(t.w,t.h)*.62;
@@ -146,17 +159,20 @@ export function createGame(o){
    cameraOrigin.set(lookX,2.2,lookZ);
    cameraDir.subVectors(camera.position,cameraOrigin);
    const cameraLength=cameraDir.length();cameraDir.normalize();
-   let safeDistance=cameraLength;
-   for(let d=3;d<cameraLength-2;d+=2.5){
-    const px=cameraOrigin.x+cameraDir.x*d,py=cameraOrigin.y+cameraDir.y*d,pz=cameraOrigin.z+cameraDir.z*d;
-    let blocked=false;
-    W.obsGrid.each(px-3,pz-3,px+3,pz+3,o=>{
-     if(blocked||!o.h||py>o.h+1)return;
-     const dx=px-o.x,dz=pz-o.z,lx=dx*o.c+dz*o.s,lz=-dx*o.s+dz*o.c;
-     if(Math.abs(lx)<o.hw+.8&&Math.abs(lz)<o.hd+.8)blocked=true;
-    });
-    if(blocked){safeDistance=Math.max(8,d-2.8);break;}
+   if(now-cameraCheckAt>(external?520:110)){
+    cameraCheckAt=now;cachedSafeDistance=cameraLength;
+    for(let d=4;d<cameraLength-2;d+=3.5){
+     const px=cameraOrigin.x+cameraDir.x*d,py=cameraOrigin.y+cameraDir.y*d,pz=cameraOrigin.z+cameraDir.z*d;
+     let blocked=false;
+     W.obsGrid.each(px-3,pz-3,px+3,pz+3,o=>{
+      if(blocked||!o.h||py>o.h+1)return;
+      const dx=px-o.x,dz=pz-o.z,lx=dx*o.c+dz*o.s,lz=-dx*o.s+dz*o.c;
+      if(Math.abs(lx)<o.hw+.8&&Math.abs(lz)<o.hd+.8)blocked=true;
+     });
+     if(blocked){cachedSafeDistance=Math.max(8,d-3.2);break;}
+    }
    }
+   const safeDistance=Math.min(cameraLength,cachedSafeDistance);
    if(safeDistance<cameraLength)camera.position.copy(cameraOrigin).addScaledVector(cameraDir,safeDistance);
    camera.lookAt(lookX+Math.sin(car.h)*8,1.5,lookZ+Math.cos(car.h)*8);
   }
@@ -188,8 +204,15 @@ export function createGame(o){
   W,
   setStates(s){states=s;refs.setStates(s)},
   setTarget(id){target=id},
-  setPosition(x,z,h){car.x=x;car.z=z;if(typeof h==='number')car.h=h;car.vx=car.vz=car.u=car.w=0;car.steer=0;car.drift=0;camX=x;camZ=z},
+  setPosition(x,z,h){
+   // Every map teleport/spawn is snapped onto the nearest drivable road segment.
+   const road=W.nearestRoad(x,z,900);
+   if(road){let a=road.ang;if(typeof h==='number'){const d=Math.atan2(Math.sin(a-h),Math.cos(a-h));if(Math.abs(d)>Math.PI/2)a+=Math.PI;}car.x=road.x;car.z=road.z;car.h=a;}else{car.x=x;car.z=z;if(typeof h==='number')car.h=h;}
+   car.vx=car.vz=car.u=car.w=0;car.steer=0;car.drift=0;camX=car.x;camZ=car.z;
+   return{x:car.x/22,y:car.z/22,heading:Math.PI-car.h};
+  },
   drive(inp,dt){if(!external)return null;stepCar(car,inp,dt,W);return{x:car.x/22,y:car.z/22,heading:Math.PI-car.h,speed:Math.hypot(car.vx,car.vz),drift:car.drift}},
+  speed(){return Math.hypot(car.vx,car.vz)},
   canMoveMap(x,y){
    const px=x*22,pz=y*22,r=2.15;let blocked=false;
    W.obsGrid.each(px-r-4,pz-r-4,px+r+4,pz+r+4,o=>{
@@ -215,13 +238,13 @@ export function createGame(o){
   state:()=>({x:car.x,z:car.z,h:car.h}),
   // вернуть машину на ближайшую дорогу, повернув вдоль неё
   reset(){const r=W.nearestRoad(car.x,car.z);if(!r)return;let a=r.ang;const e=Math.atan2(Math.sin(a-car.h),Math.cos(a-car.h));if(Math.abs(e)>Math.PI/2)a+=Math.PI;car.x=r.x;car.z=r.z;car.h=a;car.vx=car.vz=0;camX=car.x;camZ=car.z},
-  home(){car.x=hub.x-30;car.z=hub.z;car.h=Math.PI/2;car.vx=car.vz=0;camX=car.x;camZ=car.z},
+  home(){const r=W.nearestRoad(hub.x-30,hub.z);if(r){car.x=r.x;car.z=r.z;car.h=r.ang;}else{car.x=hub.x-30;car.z=hub.z;car.h=Math.PI/2;}car.vx=car.vz=0;car.u=car.w=0;camX=car.x;camZ=car.z},
   pause(p){run=!p},
   dispose(){
    cancelAnimationFrame(raf);ro.disconnect();io?.disconnect();
    if(!demo&&!external){window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur)}
    scene.traverse(n=>{if(n.geometry)n.geometry.dispose();const m=n.material;if(m)(Array.isArray(m)?m:[m]).forEach(x=>{x.map?.dispose();x.dispose()})});
-   puffTex.dispose();renderer.dispose();renderer.forceContextLoss?.();renderer.domElement.remove();
+   puffTex?.dispose();renderer.dispose();renderer.forceContextLoss?.();renderer.domElement.remove();
   }
  };
  refs.setNight(night);

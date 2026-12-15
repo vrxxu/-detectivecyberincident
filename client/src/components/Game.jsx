@@ -62,6 +62,7 @@ export default function Game({S,dispatch,ai,back='Меню',onMenu,onRestart,onM
  const [ui,setUi]=useState({src:'gate',log:'',mail:0,url:'search.example'});
  const [byte,setByte]=useState(false);
  const [nb,setNb]=useState(false);
+ const [caseTrainingStep,setCaseTrainingStep]=useState(-1),[caseTrainingSpot,setCaseTrainingSpot]=useState(null);
  const tabs=S.result?[...TABS.slice(0,6),REPORT]:TABS;
  const current=S.result&&tab==='verdict'?'report':tab;
  const View=(tabs.find(t=>t[0]===current)||tabs[0])[3];
@@ -74,6 +75,27 @@ export default function Game({S,dispatch,ai,back='Меню',onMenu,onRestart,onM
  useEffect(()=>{const t=topRef.current,a=appRef.current;if(!t||!a)return;const set=()=>a.style.setProperty('--top-h',t.offsetHeight+'px');set();const ro=new ResizeObserver(set);ro.observe(t);return()=>ro.disconnect()},[]);
  // уведомление висит поверх страницы и само исчезает, поэтому не двигает содержимое
  useEffect(()=>{setHide(false);if(!S.flash)return;const id=setTimeout(()=>setHide(true),4500);return()=>clearTimeout(id)},[S.flash,S.clock]);
+ const caseTrainingTabs=['story','mail','logs','term','web','board',S.result?'report':'verdict'];
+ const caseTrainingCopy=[
+  ['Сюжет и цель','Сначала прочитайте описание инцидента и цель расследования. Зафиксируйте, что именно нужно выяснить.'],
+  ['Почта','Откройте письма сотрудников. Сопоставьте отправителя, тему, ссылки и вложения с обстоятельствами инцидента. Если письмо выглядит подозрительно, проверьте его сведения и подтвердите вывод другими уликами.'],
+  ['Журналы событий','Откройте логи и ищите подозрительные события: необычные входы, действия и изменения. Найденную улику добавляйте кнопкой «В улики».'],
+  ['Терминал','Проверяйте узел и выполняйте доступные команды. Сопоставляйте результаты с тем, что нашли в журналах.'],
+  ['Браузер','Проверяйте домены и IP-адреса, связанные с инцидентом. Не делайте вывод по одному признаку — сверяйте данные с уликами.'],
+  ['Доска улик','Просмотрите собранные материалы. Ищите связи между событиями и убедитесь, что ключевые факты подтверждают вашу версию.'],
+  ['Вердикт и отчёт','Когда ключевые улики собраны, переходите к вердикту. Выберите обоснованный вывод и отправьте отчёт.']
+ ];
+ useEffect(()=>{try{if(!S.result&&localStorage.getItem('cq-case-training-v2')!=='done')setCaseTrainingStep(0);}catch{}},[]);
+ useEffect(()=>{
+  if(caseTrainingStep<0){setCaseTrainingSpot(null);return;}
+  const tab=caseTrainingTabs[caseTrainingStep];setTab(tab);
+  const selector=`.rail button[data-tab="${tab}"]`;let raf=0,tries=0;
+  const measure=()=>{const el=document.querySelector(selector)||document.querySelector('.rail');if(!el&&tries++<20){raf=requestAnimationFrame(measure);return;}if(el){const r=el.getBoundingClientRect();setCaseTrainingSpot({left:Math.max(4,r.left-7),top:Math.max(4,r.top-7),width:Math.max(24,r.width+14),height:Math.max(24,r.height+14)});}};
+  raf=requestAnimationFrame(measure);window.addEventListener('resize',measure);window.addEventListener('scroll',measure,true);
+  return()=>{cancelAnimationFrame(raf);window.removeEventListener('resize',measure);window.removeEventListener('scroll',measure,true);};
+ },[caseTrainingStep]);
+ const finishCaseTraining=()=>{setCaseTrainingStep(-1);setCaseTrainingSpot(null);try{localStorage.setItem('cq-case-training-v2','done')}catch{}};
+ const nextCaseTraining=()=>caseTrainingStep>=caseTrainingTabs.length-1?finishCaseTraining():setCaseTrainingStep(v=>v+1);
  let last='';
  return <div className="app game-fullscreen" ref={appRef} data-screen={current}>
   <header className="top" ref={topRef}>
@@ -83,7 +105,8 @@ export default function Game({S,dispatch,ai,back='Меню',onMenu,onRestart,onM
     <div className="stat"><span>Время в деле</span><b>{clk(S.clock)}</b></div>
     <div className="stat"><span>Ключевые улики</span><b>{n} из {list.length}</b></div>
     <div className="stat" title="Стартует с 15% и растёт только от неверных решений на развилках. Верные решения его не увеличивают."><span>Ущерб компании · развилки {Object.keys(S.dec).length} из {Object.keys(DECISIONS).length}</span><div className="line"><b>{d}%</b><div className="meter" role="img" aria-label={'Ущерб '+d+'%'}><i style={{width:d+'%'}}/></div></div></div>
-    <button className="sm" aria-expanded={nb} onClick={()=>setNb(!nb)}><Icon n="note"/>Блокнот</button>
+    <button className="sm" onClick={()=>{setCaseTrainingStep(0);setNb(false);}}>Обучение</button>
+   <button className="sm" aria-expanded={nb} onClick={()=>setNb(!nb)}><Icon n="note"/>Блокнот</button>
    </div>
   </header>
   <nav className="rail" aria-label="Инструменты">
@@ -95,6 +118,15 @@ export default function Game({S,dispatch,ai,back='Меню',onMenu,onRestart,onM
    <div className="toast-wrap" role="status" aria-live="polite">{S.flash&&!hide&&<div className="toast pop">{S.flash}</div>}</div>
    <View C={C} S={S} dispatch={send} ui={ui} setUi={patch=>setUi(u=>({...u,...patch}))} go={go} onMenu={onMenu} onRestart={onRestart}/>
   </main>
+  {caseTrainingStep>=0&&<div className="map-training map-training-spotlight case-training" role="dialog" aria-modal="true" aria-label="Обучение расследованию">
+   {caseTrainingSpot&&<div className="training-spotlight" style={{left:caseTrainingSpot.left,top:caseTrainingSpot.top,width:caseTrainingSpot.width,height:caseTrainingSpot.height}}/>}
+   <section className="training-card">
+    <div className="training-kicker">FORENSIX · ОБУЧЕНИЕ РАССЛЕДОВАНИЮ · {caseTrainingStep+1}/{caseTrainingTabs.length}</div>
+    <h2>{caseTrainingCopy[caseTrainingStep][0]}</h2><p>{caseTrainingCopy[caseTrainingStep][1]}</p>
+    <div className="training-progress">{caseTrainingCopy.map((_,i)=><i key={i} className={i<=caseTrainingStep?'active':''}/>)}</div>
+    <div className="training-actions"><button className="training-skip" onClick={finishCaseTraining}>Пропустить</button><button className="training-next" onClick={nextCaseTraining}>{caseTrainingStep===caseTrainingTabs.length-1?'Завершить':'Далее →'}</button></div>
+   </section>
+  </div>}
   <Overlay C={C} S={S} dispatch={send}/>
   {nb?<Notebook C={C} S={S} onClose={()=>setNb(false)}/>:<Mascot C={C} S={S} dispatch={send} ai={ai} open={byte} setOpen={setByte}/>}
  </div>;

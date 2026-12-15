@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newCar,stepCar,CAR,collideCircle} from '../client/src/game3d/physics.js';
+import {getWorld} from '../client/src/game3d/world.js';
+import {SETTLEMENTS} from '../shared/map.js';
 
 const openWorld={
  onRoad:()=>true,onBridge:()=>true,river:[],
@@ -44,3 +46,10 @@ test('мост пропускает весь габарит машины над 
  assert.ok(collideCircle(world,0,10,CAR.radius,hit,{x:0,z:10})>0);
 });
 
+
+test('начальная позиция автомобиля выбирается на реальном дорожном сегменте',()=>{
+ const W=getWorld(),start=SETTLEMENTS[0],road=W.nearestRoad(start.x*22,start.y*22,900);
+ assert.ok(road,'рядом с точкой старта должна находиться дорога');
+ assert.ok(W.onRoad(road.x,road.z),`точка спавна не на дороге: ${road.x}, ${road.z}`);
+ assert.ok(road.distance<100,`слишком далеко от старта: ${road.distance}`);
+});

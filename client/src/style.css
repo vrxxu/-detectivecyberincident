@@ -2563,3 +2563,506 @@ body:has(.game-map-screen) main { height:100dvh; min-height:0; overflow:hidden; 
 .mapstage .maphud .keys small{color:#b4d4e6 !important}
 .mapstage .maphud .pb{color:#e9f8ff !important;background:rgba(24,48,67,.9) !important;border:1px solid rgba(183,224,246,.55) !important;box-shadow:0 5px 16px rgba(28,63,88,.25) !important}
 .mapstage .maphud .pb:active{color:#183044 !important;background:#c9efff !important}
+
+/* Guided onboarding: dim the map and leave exactly one active spotlight. */
+.game-map-screen .training-launch {
+  flex:0 0 auto!important; min-height:32px!important; padding:6px 10px!important;
+  border:1px solid rgba(107,232,158,.55)!important; border-radius:4px!important;
+  background:rgba(9,35,18,.9)!important; color:#aaf2bb!important;
+  font:700 10px var(--mono)!important; letter-spacing:.08em!important;
+}
+.map-training { position:fixed; inset:0; z-index:2000; pointer-events:auto; }
+.training-spotlight {
+  position:fixed; z-index:2001; border:2px solid #9af4b2; border-radius:8px;
+  box-shadow:0 0 0 9999px rgba(0,5,2,.82),0 0 18px rgba(92,230,138,.72),inset 0 0 18px rgba(92,230,138,.12);
+  pointer-events:none; transition:left .18s ease,top .18s ease,width .18s ease,height .18s ease;
+}
+.training-card {
+  position:fixed; z-index:2002; left:50%; bottom:22px; transform:translateX(-50%);
+  width:min(520px,calc(100vw - 28px)); padding:17px 19px 14px;
+  border:1px solid rgba(132,240,165,.65); border-radius:8px;
+  background:linear-gradient(145deg,rgba(3,17,9,.98),rgba(8,31,16,.98));
+  color:#e4f8e9; box-shadow:0 18px 55px rgba(0,0,0,.58); pointer-events:auto;
+  font-family:var(--mono);
+}
+.training-kicker { color:#82d99c; font-size:9px; letter-spacing:.13em; }
+.training-card h2 { margin:8px 0 7px; color:#c7f5d2; font-size:17px; line-height:1.25; }
+.training-card p { margin:0; color:#c0d8c6; font-size:12px; line-height:1.55; }
+.training-progress { display:flex; gap:5px; margin:14px 0 12px; }
+.training-progress i { height:3px; flex:1; border-radius:3px; background:#294332; }
+.training-progress i.active { background:#7ce99c; box-shadow:0 0 8px #61d987; }
+.training-actions { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.training-actions button { min-height:34px; padding:7px 12px; border-radius:4px; font:700 10px var(--mono); cursor:pointer; }
+.training-skip { border:1px solid rgba(159,190,166,.25); background:transparent; color:#91aa98; }
+.training-next { border:1px solid #75e697; background:#65df88; color:#092012; }
+@media(max-width:600px) {
+ .game-map-screen .training-launch { min-height:28px!important; padding:5px 7px!important; font-size:8px!important; }
+ .training-card { bottom:10px; padding:14px; }
+ .training-card h2 { font-size:15px; }
+ .training-card p { font-size:11px; }
+}
+
+/* Fixed, readable driving legend: visible independently of the touch steering pad. */
+.mapstage .maphud .driving-keys {
+  position:absolute!important;left:16px!important;top:16px!important;right:auto!important;
+  display:flex!important;flex-direction:column;gap:5px;max-width:245px!important;
+  padding:10px 12px!important;border:1px solid rgba(107,232,158,.55)!important;
+  border-radius:5px!important;background:rgba(3,18,10,.94)!important;color:#b8e9c5!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.28)!important;font:10px var(--mono)!important;
+  pointer-events:none!important;z-index:7!important;
+}
+.mapstage .maphud .driving-keys b{color:#7ee99c;letter-spacing:.12em;font-size:9px}
+.mapstage .maphud .driving-keys kbd{display:inline-block;min-width:17px;text-align:center;margin-right:3px;padding:2px 4px;border:1px solid #477b58;border-radius:3px;background:#102b1a;color:#c5f6d1}
+.training-card-top{top:16px!important;bottom:auto!important}
+.home-guide-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 18px;padding:10px 12px;border:1px solid rgba(107,232,158,.35);background:rgba(4,22,12,.55);color:#85c99a;font:10px var(--mono);letter-spacing:.1em}
+.home-guide-row button{padding:7px 10px;border:1px solid rgba(107,232,158,.65);background:rgba(10,48,23,.85);color:#a8efbb;font:700 9px var(--mono);cursor:pointer}
+.home-training{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;padding:18px;background:rgba(0,6,3,.78);backdrop-filter:blur(3px)}
+.home-training-card{width:min(520px,100%);padding:20px;border:1px solid rgba(132,240,165,.68);border-radius:8px;background:linear-gradient(145deg,rgba(3,17,9,.99),rgba(8,31,16,.99));color:#e4f8e9;box-shadow:0 18px 55px rgba(0,0,0,.6);font-family:var(--mono)}
+.home-training-card h2{margin:10px 0 8px;color:#c7f5d2;font-size:19px}
+.home-training-card p{margin:0;color:#c0d8c6;font-size:12px;line-height:1.65}
+@media(max-width:600px){.mapstage .maphud .driving-keys{left:8px!important;top:8px!important;max-width:190px!important;font-size:9px!important;padding:7px!important}.home-guide-row{align-items:flex-start;flex-direction:column}}
+
+
+/* FORENSIX onboarding + controls final pass */
+.game-map-screen .maphud .driving-keys {
+  top: 104px !important; left: 16px !important; right: auto !important;
+  display:flex !important; visibility:visible !important; opacity:1 !important;
+  z-index:38 !important; max-width:260px !important;
+}
+.game-map-screen .maphud .enter { top:104px !important; z-index:38 !important; }
+@media(max-width:900px){
+ .game-map-screen .maphud .driving-keys { top:92px !important; left:10px !important; max-width:205px !important; }
+ .game-map-screen .maphud .enter { top:92px !important; right:10px !important; }
+}
+@media(max-width:600px){
+ .game-map-screen .maphud .driving-keys { display:flex !important; top:78px !important; left:7px !important; max-width:170px !important; padding:6px 7px !important; font-size:8px !important; }
+ .game-map-screen .maphud .driving-keys b { font-size:8px !important; }
+ .game-map-screen .maphud .enter { top:78px !important; right:7px !important; max-width:46% !important; }
+}
+/* The map guide lives in a dedicated corner; no spotlight is drawn over map targets/cards. */
+.map-training { position:fixed !important; inset:0 !important; z-index:5000 !important; pointer-events:none !important; background:linear-gradient(180deg,rgba(0,8,4,.12),transparent 42%) !important; }
+.map-training .training-spotlight { display:none !important; }
+.map-training .training-card-safe {
+ position:fixed !important; top:112px !important; right:16px !important; left:auto !important; bottom:auto !important;
+ transform:none !important; width:min(390px,calc(100vw - 32px)) !important;
+ pointer-events:auto !important; z-index:5001 !important;
+}
+@media(max-width:600px){.map-training .training-card-safe{top:110px!important;right:8px!important;width:min(330px,calc(100vw - 16px))!important;padding:12px!important}}
+.home-training { position:fixed !important; inset:0 !important; width:100vw !important; height:100dvh !important; min-height:100vh !important; z-index:100000 !important; display:grid !important; place-items:center !important; overflow:auto !important; padding:clamp(16px,4vw,56px) !important; box-sizing:border-box !important; background:rgba(0,6,3,.94) !important; backdrop-filter:blur(8px) !important; }
+.home-training-card.home-training-full { width:min(1040px,100%) !important; min-height:min(480px,calc(100dvh - 48px)) !important; display:flex !important; flex-direction:column !important; justify-content:center !important; padding:clamp(22px,5vw,64px) !important; border-radius:10px !important; }
+.home-training-layout { display:grid !important; grid-template-columns:minmax(220px,.8fr) minmax(0,1.2fr) !important; align-items:center !important; gap:clamp(20px,5vw,72px) !important; margin:clamp(24px,6vh,70px) 0 !important; }
+.home-training-index { display:block !important; color:#5ce68a !important; font:700 clamp(42px,8vw,82px)/1 var(--mono) !important; opacity:.72 !important; }
+.home-training-card.home-training-full h2 { font-size:clamp(24px,3vw,38px) !important; line-height:1.18 !important; }
+.home-training-card.home-training-full p { font-size:clamp(14px,1.4vw,17px) !important; line-height:1.8 !important; }
+.home-training-card.home-training-full .training-progress { margin-top:auto !important; }
+@media(max-width:650px){.home-training-layout{grid-template-columns:1fr!important;gap:12px!important;margin:28px 0!important}.home-training-card.home-training-full{min-height:0!important;padding:22px!important}.home-training-index{font-size:48px!important}}
+
+/* Step-by-step map onboarding: dim everything except the current target. */
+.map-training.map-training-spotlight {
+  position:fixed!important;inset:0!important;z-index:50000!important;
+  pointer-events:none!important;background:transparent!important;
+}
+.map-training.map-training-spotlight .training-spotlight {
+  display:block!important;position:fixed!important;z-index:50001!important;
+  border:2px solid #8ff5aa!important;border-radius:7px!important;
+  box-shadow:0 0 0 9999px rgba(0,5,2,.86),0 0 22px rgba(92,230,138,.8),inset 0 0 16px rgba(92,230,138,.14)!important;
+  pointer-events:none!important;transition:all .2s ease!important;
+}
+.map-training.map-training-spotlight .training-card-safe {
+  position:fixed!important;left:50%!important;right:auto!important;bottom:16px;
+  transform:translateX(-50%)!important;width:min(470px,calc(100vw - 28px))!important;
+  z-index:50002!important;pointer-events:auto!important;
+}
+
+.matrix-off .matrix-wall{display:none!important}
+@media(max-width:600px){
+ .map-training.map-training-spotlight .training-card-safe{width:calc(100vw - 20px)!important;padding:13px!important}
+}
+
+
+/* ==========================================================
+   V4 repair: restore the investigation workspace and controls,
+   then use a real single-target spotlight for both tutorials.
+   ========================================================== */
+
+/* Investigation screen: stable top bar, scrollable work area, fixed bottom rail. */
+.app.game-fullscreen:not(.game-map-screen) {
+  position:fixed!important;inset:0!important;display:block!important;
+  width:100vw!important;height:100dvh!important;min-height:0!important;
+  overflow:hidden!important;isolation:isolate!important;
+}
+.app.game-fullscreen:not(.game-map-screen) > .top {
+  position:absolute!important;inset:0 0 auto 0!important;z-index:42!important;
+  display:flex!important;flex-wrap:wrap!important;align-items:center!important;
+  gap:8px 14px!important;width:100%!important;min-height:0!important;
+  box-sizing:border-box!important;padding:9px clamp(12px,2vw,26px)!important;
+}
+.app.game-fullscreen:not(.game-map-screen) > .top h1 {
+  flex:1 1 260px!important;min-width:180px!important;margin:0!important;
+}
+.app.game-fullscreen:not(.game-map-screen) > .top .stats {
+  display:flex!important;flex:0 1 auto!important;flex-wrap:wrap!important;
+  align-items:center!important;justify-content:flex-end!important;
+  gap:7px!important;min-width:0!important;width:auto!important;
+  margin:0!important;padding:0!important;
+}
+.app.game-fullscreen:not(.game-map-screen) > .top .stats > .stat {
+  display:flex!important;flex-direction:column!important;justify-content:center!important;
+  min-width:90px!important;max-width:210px!important;padding:3px 9px!important;
+  border-left:1px solid rgba(107,232,158,.22)!important;box-sizing:border-box!important;
+}
+.app.game-fullscreen:not(.game-map-screen) > .top .stats > button {
+  display:inline-flex!important;grid-column:auto!important;flex:0 0 auto!important;
+  min-height:34px!important;align-items:center!important;justify-content:center!important;
+  white-space:nowrap!important;padding:7px 10px!important;
+}
+.app.game-fullscreen:not(.game-map-screen) > .main {
+  position:absolute!important;inset:0!important;z-index:2!important;
+  width:100%!important;height:100%!important;min-height:0!important;
+  box-sizing:border-box!important;
+  padding:clamp(128px,15vh,158px) clamp(12px,2vw,30px) 94px!important;
+  overflow:auto!important;overscroll-behavior:contain!important;
+}
+.app.game-fullscreen:not(.game-map-screen) > .rail {
+  position:absolute!important;inset:auto 0 0 0!important;z-index:44!important;
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  justify-content:center!important;flex-wrap:nowrap!important;
+  width:100%!important;max-width:none!important;min-height:0!important;
+  overflow-x:auto!important;overflow-y:hidden!important;
+}
+@media(max-width:760px) {
+  .app.game-fullscreen:not(.game-map-screen) > .top {gap:6px!important;padding:7px 9px!important}
+  .app.game-fullscreen:not(.game-map-screen) > .top h1 {flex:1 1 100%!important;min-width:0!important}
+  .app.game-fullscreen:not(.game-map-screen) > .top .stats {
+    flex:1 1 100%!important;justify-content:flex-start!important;gap:5px!important;
+  }
+  .app.game-fullscreen:not(.game-map-screen) > .top .stats > .stat {
+    flex:1 1 100px!important;min-width:0!important;max-width:none!important;
+  }
+  .app.game-fullscreen:not(.game-map-screen) > .main {
+    padding:clamp(164px,22vh,205px) 9px 82px!important;
+  }
+}
+
+/* Map driving legend: compact aligned panel below the map's own top bar. */
+.game-map-screen .mapstage .maphud .driving-keys {
+  position:absolute!important;left:16px!important;
+  top:calc(var(--map-head-height,88px) + 12px)!important;
+  right:auto!important;z-index:38!important;
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+  gap:6px!important;width:max-content!important;max-width:min(270px,calc(100vw - 32px))!important;
+  box-sizing:border-box!important;padding:10px 13px!important;
+  border:1px solid rgba(107,232,158,.62)!important;border-radius:5px!important;
+  background:rgba(3,18,10,.94)!important;color:#c5f3d0!important;
+  box-shadow:0 7px 22px rgba(0,0,0,.32),0 0 14px rgba(92,230,138,.12)!important;
+  font:10px/1.35 var(--mono)!important;white-space:normal!important;
+}
+.game-map-screen .mapstage .maphud .driving-keys span {
+  display:flex!important;align-items:center!important;gap:5px!important;
+  line-height:1.35!important;white-space:nowrap!important;
+}
+.game-map-screen .mapstage .maphud .driving-keys kbd {
+  min-width:19px!important;height:19px!important;display:inline-flex!important;
+  align-items:center!important;justify-content:center!important;
+  box-sizing:border-box!important;margin:0 2px 0 0!important;padding:0 4px!important;
+  border:1px solid rgba(107,232,158,.48)!important;border-radius:3px!important;
+  background:#102b1a!important;color:#d4ffdf!important;font:700 10px var(--mono)!important;
+}
+
+@media(max-width:700px) {
+  .game-map-screen .mapstage .maphud .driving-keys {
+    left:8px!important;top:calc(var(--map-head-height,78px) + 8px)!important;
+    max-width:205px!important;padding:7px 9px!important;font-size:9px!important;
+  }
+}
+
+/* Spotlight: dim the complete page; the single measured target stays clear. */
+.map-training.map-training-spotlight {
+  position:fixed!important;inset:0!important;z-index:50000!important;
+  display:block!important;background:transparent!important;pointer-events:none!important;
+}
+.map-training.map-training-spotlight .training-spotlight {
+  display:block!important;visibility:visible!important;opacity:1!important;
+  position:fixed!important;z-index:50001!important;box-sizing:border-box!important;
+  border:2px solid #9af4b2!important;border-radius:7px!important;
+  background:transparent!important;
+  box-shadow:0 0 0 9999px rgba(0,5,2,.86),0 0 22px rgba(92,230,138,.85),
+    inset 0 0 18px rgba(92,230,138,.16)!important;
+  pointer-events:none!important;transition:left .2s ease,top .2s ease,width .2s ease,height .2s ease!important;
+}
+.map-training.map-training-spotlight .training-card-safe,
+.map-training.map-training-spotlight.case-training .training-card {
+  position:fixed!important;left:50%!important;right:auto!important;
+  top:auto;bottom:14px;transform:translateX(-50%)!important;
+  z-index:50002!important;width:min(470px,calc(100vw - 28px))!important;
+  max-height:min(42vh,310px)!important;overflow:auto!important;
+  box-sizing:border-box!important;pointer-events:auto!important;
+}
+.map-training.map-training-spotlight.case-training .training-card {
+  top:14px!important;bottom:auto!important;
+}
+@media(max-width:600px) {
+  .map-training.map-training-spotlight .training-card-safe,
+  .map-training.map-training-spotlight.case-training .training-card {
+    width:calc(100vw - 18px)!important;padding:12px!important;
+    max-height:38vh!important;
+  }
+}
+
+/* The previous stylesheet had a later rule hiding the spotlight. Override it explicitly. */
+.map-training.map-training-spotlight .training-spotlight {display:block!important}
+
+
+
+
+/* Home onboarding: keep the panel and navigation controls anchored between steps. */
+.home-training-card.home-training-full {
+  min-height: min(520px, calc(100dvh - 48px)) !important;
+  box-sizing: border-box !important;
+  position: relative !important;
+}
+.home-training-card.home-training-full .home-training-layout {
+  min-height: 210px !important;
+  grid-template-rows: minmax(0,1fr) !important;
+  align-content: center !important;
+}
+.home-training-card.home-training-full .home-training-layout > div { min-width:0; }
+.home-training-card.home-training-full .home-training-layout h2 { min-height:2.4em; }
+.home-training-card.home-training-full .home-training-layout > p { min-height:7.2em; }
+.home-training-card.home-training-full .training-progress { flex:0 0 auto; }
+.home-training-card.home-training-full .training-actions {
+  flex:0 0 42px !important; min-height:42px !important;
+  display:grid !important; grid-template-columns:1fr 1fr !important;
+  align-items:stretch !important; gap:12px !important;
+}
+.home-training-card.home-training-full .training-actions button {
+  width:100% !important; min-width:0 !important; height:42px !important;
+  min-height:42px !important; margin:0 !important; transform:none !important;
+  display:flex !important; align-items:center !important; justify-content:center !important;
+  white-space:nowrap !important; box-sizing:border-box !important;
+}
+@media(max-width:650px){
+ .home-training-card.home-training-full { min-height:min(560px,calc(100dvh - 24px)) !important; }
+ .home-training-card.home-training-full .home-training-layout { min-height:250px !important; }
+ .home-training-card.home-training-full .home-training-layout > p { min-height:9em !important; }
+ .home-training-card.home-training-full .training-actions { gap:8px !important; }
+ .home-training-card.home-training-full .training-actions button { font-size:9px !important; padding:6px 7px !important; }
+}
+
+
+/* Readability fix: settlement rows must be legible before hover/focus. */
+.game-map-screen .game-map-hud .mlist button,
+.game-map-screen .game-map-hud .mlist button:visited {
+  color:#e0f5e5 !important;
+  background:rgba(5,25,13,.94) !important;
+  border-color:rgba(116,210,143,.42) !important;
+  opacity:1 !important;
+  filter:none !important;
+}
+.game-map-screen .game-map-hud .mlist button b {
+  color:#e6f8eb !important;
+  opacity:1 !important;
+  text-shadow:0 1px 2px #000 !important;
+}
+.game-map-screen .game-map-hud .mlist button small {
+  color:#a9cdb3 !important;
+  opacity:1 !important;
+  text-shadow:0 1px 2px #000 !important;
+}
+.game-map-screen .game-map-hud .mlist button .ml { opacity:1 !important; }
+.game-map-screen .game-map-hud .mlist button:hover,
+.game-map-screen .game-map-hud .mlist button:focus-visible,
+.game-map-screen .game-map-hud .mlist button.on {
+  color:#f1fff4 !important;
+  background:rgba(12,48,25,.98) !important;
+  border-color:#78e99a !important;
+}
+
+/* Tutorial keycaps stay still: no bouncing, shifting or transform transitions. */
+.map-training kbd,
+.home-training kbd,
+.case-training kbd,
+.training-actions button {
+  animation:none !important;
+  transform:none !important;
+  transition:none !important;
+}
+.map-training .training-card,
+.home-training .home-training-card,
+.case-training .training-card {
+  will-change:auto !important;
+  animation:none !important;
+}
+
+
+/* Stable onboarding geometry: keep navigation controls anchored regardless of copy length. */
+.training-card,
+.training-card.training-card-safe {
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto !important;
+  gap: 0 !important;
+  height: 258px !important;
+  min-height: 258px !important;
+  max-height: 258px !important;
+  overflow: hidden !important;
+  padding: 16px 18px 14px !important;
+}
+.training-card .training-kicker {
+  min-height: 12px !important;
+  line-height: 1.35 !important;
+}
+.training-card h2 {
+  min-height: 22px !important;
+  max-height: 44px !important;
+  overflow: hidden !important;
+  display: -webkit-box !important;
+  -webkit-box-orient: vertical !important;
+  -webkit-line-clamp: 2 !important;
+}
+.training-card p {
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  padding: 2px 4px 2px 0 !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(120,233,156,.55) rgba(24,52,32,.35) !important;
+}
+.training-card .training-progress {
+  min-height: 3px !important;
+  margin: 12px 0 11px !important;
+}
+.training-card .training-actions {
+  min-height: 36px !important;
+  height: 36px !important;
+  align-self: end !important;
+  flex: none !important;
+}
+.training-card .training-actions button {
+  box-sizing: border-box !important;
+  min-height: 34px !important;
+  height: 34px !important;
+  white-space: nowrap !important;
+  flex: 0 0 auto !important;
+  transform: none !important;
+}
+
+/* The home tutorial uses the same fixed footer; only its explanation area can scroll. */
+.home-training-card.home-training-full {
+  box-sizing: border-box !important;
+  display: grid !important;
+  grid-template-rows: auto minmax(0,1fr) auto 36px !important;
+  height: min(440px, calc(100dvh - 36px)) !important;
+  min-height: min(440px, calc(100dvh - 36px)) !important;
+  max-height: min(440px, calc(100dvh - 36px)) !important;
+  overflow: hidden !important;
+  padding: 20px !important;
+}
+.home-training-card.home-training-full .home-training-layout {
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  display: grid !important;
+  grid-template-columns: minmax(110px,.72fr) minmax(0,1.28fr) !important;
+  grid-template-rows: minmax(0,1fr) !important;
+  align-items: center !important;
+}
+.home-training-card.home-training-full .home-training-layout > div {
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+.home-training-card.home-training-full .home-training-layout p {
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(120,233,156,.55) rgba(24,52,32,.35) !important;
+}
+.home-training-card.home-training-full .training-progress {
+  margin: 12px 0 !important;
+}
+.home-training-card.home-training-full .training-actions {
+  height: 36px !important;
+  min-height: 36px !important;
+  align-self: end !important;
+}
+.home-training-card.home-training-full .training-actions button {
+  height: 34px !important;
+  min-height: 34px !important;
+  white-space: nowrap !important;
+  transform: none !important;
+}
+@media (max-width: 600px) {
+  .training-card,
+  .training-card.training-card-safe {
+    height: min(258px, calc(100dvh - 24px)) !important;
+    min-height: min(258px, calc(100dvh - 24px)) !important;
+    max-height: min(258px, calc(100dvh - 24px)) !important;
+    padding: 13px 14px 12px !important;
+  }
+  .home-training-card.home-training-full .home-training-layout {
+    grid-template-columns: 1fr !important;
+    grid-template-rows: auto minmax(0,1fr) !important;
+    align-content: stretch !important;
+    gap: 8px !important;
+  }
+  .home-training-card.home-training-full .home-training-layout p {
+    max-height: none !important;
+  }
+}
+
+
+/* RVB layout correction: restore the same centered page width and header alignment
+   used by the other FORENSIX sections. Styling only; game logic is untouched. */
+.menu.rvb-page {
+  width:100%!important;
+  max-width:1180px!important;
+  margin:0 auto!important;
+  padding:clamp(20px,5vw,56px) max(16px,env(safe-area-inset-right,0px)) 100px max(16px,env(safe-area-inset-left,0px))!important;
+}
+.rvb-page > .rvb-top {
+  width:auto!important;
+  max-width:none!important;
+  margin:0 0 18px!important;
+  padding:12px 16px!important;
+  min-height:64px!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  align-items:center!important;
+  flex-wrap:wrap!important;
+  gap:8px 14px!important;
+}
+.rvb-page > .rvb-top h1 {
+  flex:1 1 280px!important;
+  min-width:0!important;
+}
+.rvb-page > p.mut {
+  max-width:78ch!important;
+  margin:0 0 18px!important;
+}
+.rvb-page .grid {
+  width:100%!important;
+  margin:18px 0 0!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  align-items:stretch!important;
+}
+.rvb-page .grid > .card.case {
+  min-width:0!important;
+  height:100%!important;
+  min-height:190px!important;
+}
+.rvb-page .grid > .card.case:last-child {
+  min-height:0!important;
+}
+@media(max-width:900px) {
+  .menu.rvb-page {padding:20px 16px 80px!important}
+  .rvb-page .grid {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:620px) {
+  .menu.rvb-page {padding:14px 12px 72px!important}
+  .rvb-page > .rvb-top {padding:10px 12px!important}
+  .rvb-page .grid {grid-template-columns:1fr!important}
+  .rvb-page .grid > .card.case {min-height:0!important}
+}

@@ -273,7 +273,7 @@ export function buildWorld(){
  W.obsGrid=obsGrid;W.segGrid=segGrid;
  W.onRoad=(x,z)=>{let on=false;segGrid.each(x-6,z-6,x+6,z+6,s=>{if(!on&&segDist(x,z,s.ax,s.az,s.bx,s.bz)<=s.hw+.4)on=true});return on};
  W.onBridge=(x,z)=>{for(const b of W.bridges){const h=b.L/2;if(segDist(x,z,b.x-b.dx*h,b.z-b.dz*h,b.x+b.dx*h,b.z+b.dz*h)<5.8)return true}return false};
- W.nearestRoad=(x,z)=>{let best=null,bd=1e9;segGrid.each(x-140,z-140,x+140,z+140,s=>{const d=segDist(x,z,s.ax,s.az,s.bx,s.bz);if(d<bd){bd=d;best={x:_o.cx,z:_o.cz,ang:Math.atan2(s.bx-s.ax,s.bz-s.az)}}});return best};
+ W.nearestRoad=(x,z,radius=700)=>{let best=null,bd=1e9;segGrid.each(x-radius,z-radius,x+radius,z+radius,s=>{const hit={};const d=segDist(x,z,s.ax,s.az,s.bx,s.bz,hit);if(d<bd){bd=d;best={x:hit.cx,z:hit.cz,ang:Math.atan2(s.bx-s.ax,s.bz-s.az),distance:d}}});return best};
  W.toKm=u=>u/S*4.6;
  return W;
 }
